@@ -1,0 +1,268 @@
+# PRD — Unified Risk Control & Permit to Work System (TERAS360 v5)
+
+| Metadata | Detail |
+| :--- | :--- |
+| **Product** | TERAS360 HSE Management System — PT. Teras Teknik Perdana |
+| **Scope** | Penyatuan & Redesain Total Modul **Risk Management (Risk Register)** dan **Permit to Work (PTW)** menjadi satu menu sidebar baru |
+| **Target Standard** | ISO 45001:2018 (Clause 6.1.2 & 8.1), ISO 31000:2018, SMK3 PP No. 50/2012, OSHA 1910 / 1926 |
+| **Design System** | TERAS360 v4 Enterprise Clean Theme (selaras dengan `Hazard Reporting` & `Event Notification`) |
+| **Status** | Draft for Approval — Menunggu pemilihan nama modul & persetujuan fase implementasi |
+
+---
+
+## 1. Executive Summary & Audit Kondisi Saat Ini
+
+Saat ini, di sidebar [sidebar.php](file:///c:/laragon/www/teras360/dashboard-k3/includes/sidebar.php#L309-L315), **Event Notification**, **Risk Management**, dan **Permit to Work** masih digabung di bawah menu `Incident & Risk` (bahkan `Permit to Work` masih dibatasi hanya `$is_superadmin`). Di sisi teknis, audit codebase menemukan celah operasional dan desain yang perlu dibenahi total:
+
+### Temuan Audit Modul Eksisting
+| Aspek | Kondisi Eksisting (`modules/risk-assesment/` & `modules/permit/`) | Dampak Operasional |
+| :--- | :--- | :--- |
+| **Arsitektur Sidebar** | Risk & Permit tersembunyi di bawah `Incident & Risk`; tidak ada badge jumlah dokumen aktif/pending | User sulit mengakses PTW harian; Incident (lagging/reaktif) bercampur dengan Risk & Permit (proaktif/pre-work) |
+| **Tema & UI/UX** | `risk-assesment` memuat `cdn.tailwindcss.com` JIT di atas Bootstrap 5 (bentrok style); `permit` masih pakai gaya V3/V4 (`#003366`, font `Outfit`, bahasa campuran ID/EN) | Tampilan tidak konsisten dengan TERAS360 v4 (`Hazard Reporting` & `Event Notification`) |
+| **Risk Register** | Database `terasmyi_risk_assesment` sudah memiliki **76 dokumen nyata** (`38 BowTie`, `33 JSA`, `2 IBAPR`, `1 HIRADC`, `1 JHA`, `1 HAZOP`) + **510+ baris asesmen**, namun `index.php` hanya menampilkan `jha_jobs` di tabel Recent Assessments | 75 dokumen lain tidak terlihat dalam satu Risk Register terpadu; tidak ada matriks 5×5 agregat & tracking masa berlaku review |
+| **Permit System (`permit_submissions`)** | Terdapat **18 data permit**; ditemukan bug SQL `$proyek_filter` di `permit/index.php` & `permit/list.php` (ditempel di dalam `WHERE status=...` dan setelah `LIMIT`/`GROUP BY`), belum ada kolom `id_proyek`, dan join ke tabel `user_roles` yang tidak eksis | Query error untuk user non-admin; belum mendukung multi-site filter, SIMOPS conflict, HRIS autocomplete, maupun notifikasi Email/WhatsApp |
+| **Integrasi & Workflow** | Belum terhubung ke `My Open Actions`, belum ada notifikasi Wablas WA/Email saat menunggu approval, belum ada verifikasi QR di lapangan | Approval lambat & sulit diaudit di lapangan |
+
+> [!IMPORTANT]
+> **Prinsip Zero Data Loss:** Seluruh **76 dokumen Risk Assessment** di `terasmyi_risk_assesment` dan **18 data Permit** di `permit_submissions` akan tetap dipertahankan dan dimigrasikan/terindeks otomatis ke tampilan baru.
+
+---
+
+## 2. Rekomendasi Nama Menu Sidebar Baru (12 Opsi Terkurasi)
+
+Karena modul **Incident** (`Event Notification`) sebaiknya berdiri sendiri sebagai **`Incident Management`** (fokus *reactive / post-event*), maka modul gabungan **Risk Register + Permit to Work** akan berdiri sebagai menu utama baru yang fokus pada *proactive operational control / pre-work authorization*.
+
+Berikut **12 rekomendasi nama** yang cocok dengan gaya penamaan sidebar TERAS360 (`Hazard Reporting`, `Inspection Management`, `HSE Engagement`, `Environment Management`, `Training Management`):
+
+| No | Rekomendasi Nama Sidebar | Kategori / Nuansa | Alasan Kesesuaian & Kelebihan |
+| :-: | :--- | :--- | :--- |
+| **1** | **Control of Work** ⭐ *(Recommended #1)* | Standar Industri Migas, Mining & Smelter | Istilah baku internasional (Shell, Freeport, Amman, BP) yang secara eksplisit menyatukan **Risk Assessment + PTW + Isolation/SIMOPS** dalam satu payung operasional |
+| **2** | **Risk & Permit Control** ⭐ *(Recommended #2)* | Langsung & Jelas (*Self-Explanatory*) | Sangat intuitif bagi seluruh level karyawan (dari Foreman hingga Direktur) — langsung tahu tempat Risk Register dan Permit |
+| **3** | **Work Authorization & Risk** | Korporat / ISO 45001 | Menekankan bahwa setiap izin kerja (*Work Authorization*) wajib dilandasi kajian risiko (*Risk*) |
+| **4** | **Safe Work Management** | Ringkas & Modern | Selaras dengan pola `Inspection Management`, `Training Management`, dan `Environment Management` di sidebar saat ini |
+| **5** | **Risk & Work Permit** | Praktis & Familiar | Nama paling lugas, meminimalkan kurva adaptasi pengguna lama |
+| **6** | **Operational Risk & PTW** | Teknis / Engineering | Membedakan risiko operasional lapangan (HIRADC/JSA/HAZOP/BowTie) dengan insiden pasca-kejadian |
+| **7** | **Hazard & Work Control** | ISO 45001 Clause 8.1 | Fokus pada hierarki pengendalian bahaya dan kontrol izin kerja lapangan |
+| **8** | **Safe System of Work (SSoW)** | Standar HSE UK / Internasional | Terminologi resmi HSE untuk integrasi JSA/Risk Assessment + Permit to Work + LOTO |
+| **9** | **Risk Register & PTW** | Data-Driven / Audit-Ready | Menegaskan dua pilar utama modul: sentralisasi Risk Register dan eksekusi PTW |
+| **10** | **Pre-Work Risk & Permit** | Berbasis Alur Kerja (*Workflow*) | Menggambarkan siklus sebelum pekerjaan dimulai: Nilai Risiko → Terbitkan Permit → Eksekusi Aman |
+| **11** | **High-Risk & Permit Control** | Fokus Critical Risk / LSR | Cocok bila fokus utama manajemen adalah pekerjaan berisiko tinggi & Life Saving Rules |
+| **12** | **Permit & Risk Hub** | Modern SaaS / Portal | Ringkas (3 kata), enak dibaca di sidebar yang sempit, dan memosisikan modul sebagai pusat kendali terpadu |
+
+### Rekomendasi Struktur Sidebar Baru (Flyout Submenu)
+
+**A. Menu Eksisting `Incident & Risk` dirapikan menjadi `Incident Management`:**
+- `New Event Notification`
+- `All Notifications` *(badge live count)*
+- `Public Incident Form (QR)` *(external)*
+
+**B. Menu Utama Baru: `[Nama Pilihan, mis. Control of Work / Risk & Permit Control]`** *(Ikon Lucide: Shield-Check / File-Lock)*
+- `Overview & Risk Heatmap` — Dashboard ringkas Risk 5×5 + Active Permit Board + SIMOPS Radar
+- `Risk Register (All)` *(badge total dokumen aktif)* — Tabel terpadu lintas 6 metodologi (HIRADC, JSA, JHA, IBAPR, BowTie, HAZOP)
+- `New Risk Assessment` — Quick launcher wizard pilih metodologi
+- `Permit to Work (All)` *(badge Active Permits)* — Tabel terpadu seluruh PTW dengan filter cepat
+- `New Permit to Work` — Wizard pengajuan PTW terhubung langsung ke Risk Register
+- `Pending My Approval` *(badge merah alert jika > 0)* — Antrean persetujuan Risk & PTW khusus untuk user login (juga sinkron ke `My Open Actions`)
+- `SIMOPS & Area Control` — Peta konflik pekerjaan simultan berdasarkan Area/Lokasi & Rentang Waktu
+- `LOTO & Isolation Register` *(Fase 2)* — Sertifikat isolasi energi & gas test log
+
+**C. Menu Quick Input `Publish` ditambah 2 shortcut:**
+- `+ Risk Assessment`
+- `+ Permit to Work`
+
+---
+
+## 3. Prinsip Desain & Penyesuaian Tema TERAS360 v4
+
+Seluruh halaman Risk Register dan Permit System akan **menghapus ketergantungan `cdn.tailwindcss.com` dan CSS legacy V3/V4**, lalu mengadopsi 100% komponen visual **TERAS360 v4 Enterprise**:
+
+1. **Bahasa Default UI:** **English (`EN`)** konsisten dengan `Event Notification` & `Hazard Reporting` (dengan label standar HSE internasional + dukungan toggle bahasa pada form/print bila diperlukan).
+2. **Palet Warna & Permukaan:**
+   - Canvas: `#f8fafc` | Card: `#ffffff`, `border: 1px solid #e2e8f0`, `border-radius: 14px–16px`
+   - Primary Action & Dark Pill: `#0f172a` | Secondary Outline Button: `#ffffff` border `#cbd5e1`
+   - Executive Hero Banner (pada halaman Form Create/Edit & Detail): gradasi `#0f172a → #1e3a5f → #115e59`
+   - Semantic Risk Colors (5×5 ISO 45001):
+     - `Low (1–4)`: `#16a34a` / `#dcfce7`
+     - `Medium (5–11)`: `#ca8a04` / `#fef9c3`
+     - `High (12–16)`: `#ea580c` / `#ffedd5`
+     - `Extreme (17–25)`: `#dc2626` / `#fee2e2`
+3. **Standar Tabel Enterprise (Identik dengan `Hazard` & `Event Notification`):**
+   - **Toolbar 1 Baris:** `View Selector Dropdown` (All / My Records / Pending Approval / Active / Expiring Soon / High & Extreme) + `Quick Filter Search` + `Wrench Action Menu` (`Add/Remove Columns`, `Export CSV/Excel`, `Export PDF Register`, `Risk Matrix Reference`) + tombol `+ New` dan toggle `Advanced View & Analytics`.
+   - **Row Cleanliness:** Tanpa badge berlebihan di kolom teks biasa; gunakan pill warna hanya untuk `RISK RATING` dan `STATUS`.
+   - **Preferensi Kolom per User:** Disimpan ke tabel `user_table_prefs` (sudah tersedia di database).
+   - **HRIS Autocomplete:** Semua input personel (Prepared By, Team Members, Permit Applicant, Area Owner, HSE Officer, Worker Roster) terhubung ke `terasmyi_hris.karyawan_baru` (menggunakan `nama_lengkap`, `id_pegawai`, `jabatan`, `divisi`, `handphone`, `email`; **TIDAK PERNAH** mengekspos KTP `nik`).
+   - **Project Hierarchy Filter:** Menggunakan jalur penuh standar `PT. Teras Teknik Perdana\Indonesia\<lokasi>\<nama_proyek>` + cascading dropdown `Area/Facility → Location` (`koordinat_locations.id_proyek`).
+
+---
+
+## 4. Redesain Total: Unified Risk Register
+
+### 4.1 Konsep Perubahan Total
+Alih-alih memecah 6 metodologi (`HIRADC`, `JSA`, `JHA`, `IBAPR`, `BowTie`, `HAZOP`) ke 6 halaman terpisah yang tidak saling bicara, **Unified Risk Register** menyatukan semuanya dalam **1 Master Register** dengan *method-specific editor* di belakangnya.
+
+```mermaid
+flowchart LR
+    A["Unified Risk Register (Master Table)"] --> B["HIRADC (Routine/Non-Routine)"]
+    A --> C["JSA / JHA (Task-Based Step Analysis)"]
+    A --> D["IBAPR (Activity Risk Profiling)"]
+    A --> E["BowTie (Critical Risk & Barriers)"]
+    A --> F["HAZOP (Process Deviation Study)"]
+    A <--> G["Permit to Work (Mandatory Link)"]
+    A <--> H["Incident & Hazard (Feedback Loop)"]
+```
+
+### 4.2 Struktur Tabel Utama Risk Register (Redesain Kolom)
+| Kolom | Deskripsi & Format | Default Visible |
+| :--- | :--- | :---: |
+| **Checkbox** | Seleksi batch (Export / Bulk Review Reminder / Admin Delete) | ✓ |
+| **DOC NUMBER** | Nomor dokumen clickable (mis. `RA-JSA-2026-001`), ikon metode + versi revisi (`Rev.02`) | ✓ |
+| **METHOD** | Tag monokrom bersih: `HIRADC`, `JSA`, `JHA`, `IBAPR`, `BowTie`, `HAZOP` | ✓ |
+| **WORK ACTIVITY / TITLE** | Judul pekerjaan/proses + subteks singkat Area/Facility & jumlah item bahaya (`12 hazards`) | ✓ |
+| **AREA / PROJECT** | Nama proyek / lokasi dari master `proyek` | ✓ |
+| **INITIAL RISK** | Skor tertinggi sebelum kontrol (mis. `20 · Extreme`) | ✓ |
+| **RESIDUAL RISK** | Skor tertinggi setelah kontrol + indikator penurunan (mis. `6 · Medium ↓`) | ✓ |
+| **LINKED PTW** | Counter permit aktif/total yang memakai RA ini (mis. `2 Active / 5 Total`) — klik untuk filter | ✓ |
+| **VALID UNTIL** | Tanggal review berikutnya + indikator warning otomatis (`Due < 30d` / `Overdue`) | ✓ |
+| **APPROVAL / STATUS** | Progress step ringkas (`2/3 Approved`) + pill status (`Draft`, `Pending Review`, `Approved`, `Revision`, `Expired`) | ✓ |
+| **OWNER / PREPARED BY** | Nama penyusun (HRIS) & tanggal dibuat *(opsional via Column Picker)* | ○ |
+| **ACTIONS** | Quick View Drawer, Edit, Print PDF, Create PTW from this RA, Duplicate/Revise, Delete (Admin) | ✓ |
+
+### 4.3 Fungsi Baru di Dalam Risk Register
+1. **Interactive 5×5 Risk Matrix & Advanced View:**
+   - Klik sel mana saja pada Heatmap 5×5 (Initial vs. Residual toggle) untuk langsung menyaring tabel Risk Register.
+   - Grafik distribusi: *Risk Reduction Effectiveness*, *By Methodology*, *By Area/Project*, dan *Review Compliance (On-Time vs. Overdue)*.
+2. **Standardized Hierarchy of Controls (ISO 45001):**
+   - Setiap item bahaya di editor wajib memetakan kontrol ke 5 tingkatan: `Elimination`, `Substitution`, `Engineering`, `Administrative`, `PPE` + *Control Owner* & *Verification Status*.
+3. **One-Click "Create Permit from Risk Assessment":**
+   - Dari dokumen RA berstatus `Approved`, tombol langsung membuka form PTW dengan Area, Judul Pekerjaan, Risk Level tertinggi, dan referensi RA terisi otomatis.
+4. **Revision Control & Annual Review Cycle:**
+   - Dokumen `Approved` terkunci (immutable) untuk menjaga jejak audit; perubahan dilakukan lewat tombol **Create Revision (`Rev +1`)** dengan log perbandingan versi.
+   - Jika terjadi **Incident / HiPo** di lokasi terkait, sistem memberi penanda *"Review Triggered by Incident IN-XXXXXX"*.
+5. **Quick Preview Side-Drawer:**
+   - Klik baris membuka *slide-over drawer* berisi ringkasan bahaya kritis, kontrol utama, status approval, dan daftar PTW tertaut tanpa meninggalkan halaman register.
+6. **PDF Executive Export:**
+   - Format cetak standar ISO/SMK3 (A4 Landscape untuk tabel matriks HIRADC/JSA/IBAPR, lengkap dengan blok tanda tangan digital & QR keaslian dokumen).
+
+---
+
+## 5. Redesain Total: Permit to Work (PTW) System v5
+
+### 5.1 Arsitektur Permit: Core Permit + Supplementary Certificates
+Menyederhanakan 15 jenis permit agar tidak membingungkan lapangan namun tetap patuh standar **TTP-HSE-F-***:
+- **Core Work Permits (Wajib pilih 1 sebagai induk):**
+  1. `HW` — **Hot Work Permit** *(Red Accent)* — Welding, cutting, grinding, open flame
+  2. `CW` — **Cold Work Permit** *(Emerald Accent)* — Mechanical, refractory, civil, maintenance non-spark
+  3. `GEN` — **General Work Permit** *(Slate Accent)* — Aktivitas rutin terkontrol
+- **High-Risk Supplementary Certificates (Bisa dicentang multi-sertifikat dalam 1 PTW induk, atau berdiri sendiri bila diperlukan):**
+  - `CSE` Confined Space Entry *(wajib Gas Test Log: O₂, LEL, H₂S, CO)*
+  - `WAH` Working at Height *(wajib Fall Protection & Rescue Plan)*
+  - `ELW` Electrical Work *(wajib LOTO / Isolation Certificate)*
+  - `LFT` Lifting & Rigging *(terhubung ke Lifting Plan / Safety Tools)*
+  - `EXC` Excavation & Trenching / `GND` Ground Penetration
+  - `SCF` Scaffolding Work *(Tag hijau verifikasi)*
+  - `CHM` Chemical Handling *(terhubung ke Chemical Inventory & SDS)*
+  - `PST` Pressure Testing | `RAD` Radiography | `DMO` Demolition | `VEH` Mobile Equipment
+
+### 5.2 Struktur Tabel Utama Permit Register (Redesain Kolom)
+| Kolom | Deskripsi & Format | Default Visible |
+| :--- | :--- | :---: |
+| **PERMIT NO** | `PTW/HW/2026/11/00019` + badge warna tipis kode induk (`HW`, `CW`) & chip sertifikat (`+WAH`, `+CSE`) | ✓ |
+| **WORK TITLE & LOCATION** | Judul pekerjaan + `Area / Project → Specific Location` & `Equipment ID` | ✓ |
+| **LINKED RISK (RA)** | Nomor dokumen RA (clickable) + pill **Risk Level** (`Low`, `Medium`, `High`, `Extreme`) otomatis dari RA | ✓ |
+| **VALIDITY WINDOW** | `Start → End` (tanggal & jam) + **Live Countdown Badge** (`Active · 3h 20m left` / `Expiring Soon` / `Expired`) | ✓ |
+| **PERFORMING AUTHORITY** | Supervisor / PIC pelaksana (HRIS) + jumlah pekerja (`6 workers`) & kontraktor | ✓ |
+| **APPROVAL CHAIN** | Stepper visual mini (4 titik: `Area Owner → Supt → Mgr → Dir`) sesuai Risk Level | ✓ |
+| **SIMOPS FLAG** | Peringatan ikon amber/merah bila ada permit lain aktif di lokasi & jam yang sama (mis. `Hot Work` + `Chemical`) | ✓ |
+| **STATUS** | Pill standar: `Draft`, `Waiting Approval`, `Active`, `Suspended`, `Pending Closure`, `Closed`, `Expired`, `Rejected` | ✓ |
+| **ACTIONS** | View/Approve, Print Permit + QR, Extend/Revalidate, Suspend (SWA), Handback/Close, Copy Permit, Delete (Admin) | ✓ |
+
+### 5.3 Fungsi Baru & Peningkatan Alur Kerja PTW
+1. **Risk-Driven Dynamic Approval Matrix (4-Tier Otomatis):**
+   - **Low:** L1 Area Owner / Site Supervisor
+   - **Medium:** L1 Area Owner → L2 Superintendent / HSE Coordinator
+   - **High:** L1 → L2 → L3 Site / Project Manager
+   - **Extreme:** L1 → L2 → L3 → L4 Director / Corporate HSE Manager
+   - Dilengkapi **Digital Signature Pad** (canvas tersimpan aman + timestamp + IP + nama HRIS) dan tombol **Approve / Request Revision / Reject** beserta komentar wajib saat ditolak.
+2. **SIMOPS (Simultaneous Operations) Conflict Detector:**
+   - Saat pemohon memilih `Area / Facility`, `Location`, dan `Start–End Time`, sistem otomatis memindai permit lain yang tumpang tindih pada lokasi & waktu tersebut.
+   - Memunculkan peringatan keras (terutama kombinasi berbahaya seperti `Hot Work` vs `Chemical/Confined Space` atau `Working at Height` di atas area `Cold Work`).
+3. **Gas Test Log & LOTO Isolation Tab (Kondisional):**
+   - Otomatis aktif bila `CSE` / `HW` (Gas Test berkala: O₂ 19.5–23.5%, LEL 0%, H₂S 0 ppm, CO < 25 ppm dengan validasi batas aman otomatis) atau `ELW` (nomor gembok/tag LOTO, titik isolasi, verifikator).
+4. **Worker Attendance & Competency Check (HRIS + Training):**
+   - Daftar pekerja pelaksana ditarik dari HRIS; menampilkan indikator sertifikat/training terkait (mis. *Working at Height*, *Confined Space*, *Fire Watcher*) dari tabel `employee_trainings` bila tersedia, plus tanda tangan *Toolbox Talk Briefing*.
+5. **Field QR Verification Page (Mobile-Friendly):**
+   - Setiap PTW yang diterbitkan (`Active`) memiliki **QR Code** di halaman cetak.
+   - Saat di-scan oleh HSE Patrol / Client / Security di lapangan, membuka halaman publik/ringkas status live: **VALID (Hijau)** / **SUSPENDED (Oranye)** / **EXPIRED / CLOSED (Merah)** beserta daftar pekerja, kontrol kritis, dan tombol cepat **Stop Work / Suspend** (bagi user berwenang).
+6. **Lifecycle Controls Lengkap:**
+   - **Shift Revalidation / Extension:** Perpanjangan jam kerja (maks. batas shift) tanpa mengetik ulang form dari nol, dengan re-verifikasi HSE/Area Owner.
+   - **Emergency Suspend (Stop Work Authority):** Membekukan permit seketika jika ditemukan kondisi tidak aman di lapangan (opsional langsung membuat draft Hazard / Incident).
+   - **Structured Handback & Closure Checklist:** Wajib centang housekeeping selesai, LOTO dilepas, fire watch 30–60 menit (untuk Hot Work), unggah foto kondisi akhir area, dan sign-off Area Owner.
+7. **Notifikasi Real-Time (In-App + Email + Wablas WhatsApp):**
+   - Menggunakan engine yang sudah terverifikasi (`Mailer.php` format ringkas 1 layar + `WhatsAppNotifier.php` via kolom HRIS `handphone` + `notifications` in-app) untuk:
+     - Pengajuan baru ke Approver tahap aktif
+     - Permit Disetujui / Diminta Revisi / Ditolak ke Pemohon
+     - Peringatan otomatis **1 jam sebelum Expired**
+     - Pemberitahuan saat Permit di-**Suspend**
+8. **Sinkronisasi Penuh ke `My Open Actions` & Sidebar Badges:**
+   - Seluruh Risk Assessment & PTW yang menunggu persetujuan user login otomatis muncul di `modules/kpi/my_actions.php` (pill filter baru: `From Risk & PTW`) dan terhitung di badge sidebar.
+
+---
+
+## 6. Rencana Arsitektur Database & Migrasi (Zero Data Loss)
+
+### 6.1 Tabel Unified Risk Index (di `terasmyi_risk_assesment` atau cross-DB view/table)
+- Menambahkan tabel **`risk_register_index`** (atau sinkronisasi otomatis via helper `syncRiskRegisterIndex()`) yang menormalisasi seluruh 6 metodologi eksisting (`hiradc_jobs`, `jsa_jobs`, `jha_jobs`, `ibapr_jobs`, `bowtie_jobs`, `hazop_studies`) ke struktur seragam:
+  - `id`, `source_method` (`HIRADC|JSA|JHA|IBAPR|BOWTIE|HAZOP`), `source_id`, `doc_no`, `revision_no`, `title`, `id_proyek`, `area_name`, `location_name`, `max_initial_score`, `max_initial_level`, `max_residual_score`, `max_residual_level`, `hazard_count`, `status`, `valid_until`, `prepared_by_id`, `prepared_by_name`, `current_approver_role`, `approval_step`, `approval_total`, `created_at`, `updated_at`.
+- Menjalankan **idempotent backfill script** sekali jalan sehingga seluruh **76 dokumen eksisting** langsung muncul di Unified Risk Register tanpa mengubah/menghapus tabel asli 6 metodologi.
+
+### 6.2 Peningkatan Skema Tabel Permit (di database utama `dashboard-k3`)
+Mempertahankan 5 tabel `permit_*` eksisting dan menambahkan kolom/tabel pendukung secara `ADD COLUMN IF NOT EXISTS` / `CREATE TABLE IF NOT EXISTS`:
+1. **`permit_submissions`** — tambah kolom:
+   - `id_proyek` (INT, index — memperbaiki multitenancy & hapus bug `$proyek_filter`)
+   - `id_location` (INT NULL — relasi ke `koordinat_locations` untuk SIMOPS)
+   - `core_type` (`HW|CW|GEN`), `supplementary_certs_json` (JSON array `["WAH","CSE",...]`)
+   - `ra_doc_no` (VARCHAR(60)), `ra_title` (VARCHAR(255))
+   - `contractor_name` (VARCHAR(150)), `applicant_user_id` (INT), `applicant_name` (VARCHAR(150))
+   - `approval_required_level` (TINYINT 1–4), `qr_token` (VARCHAR(64) UNIQUE)
+   - `suspended_reason` (TEXT), `suspended_by` (VARCHAR(150)), `suspended_at` (DATETIME)
+   - `closure_checklist_json` (LONGTEXT), `closure_photo` (VARCHAR(255)), `closed_by` (VARCHAR(150)), `closed_at` (DATETIME)
+   - Perluas ENUM `status` menjadi: `'Draft','Waiting Approval','Revision','Active','Suspended','Pending Closure','Closed','Expired','Rejected'`.
+2. **`permit_gas_tests`** (baru) — `id`, `id_permit`, `tested_at`, `tester_name`, `o2_pct`, `lel_pct`, `h2s_ppm`, `co_ppm`, `is_safe`, `notes`.
+3. **`permit_loto_isolations`** (baru) — `id`, `id_permit`, `energy_type`, `isolation_point`, `lock_tag_no`, `isolated_by`, `isolated_at`, `deisolated_by`, `deisolated_at`, `status`.
+4. **`permit_audit_logs`** (baru) — `id`, `id_permit`, `action_type`, `actor_user_id`, `actor_name`, `notes`, `ip_address`, `created_at`.
+
+### 6.3 Perbaikan Bug Kritis RBAC & Multitenancy
+- Mengganti join `user_roles` yang rusak di `permit/index.php` dengan pencocokan role resmi dari tabel `users.role` + konfigurasi approval matrix berbasis role & project (`id_proyek`).
+- Memperbaiki seluruh query filter `$proyek_filter` agar selalu menggunakan prepared statement `AND id_proyek = ?` di dalam klausa `WHERE` (bukan ditempel setelah `LIMIT` / `GROUP BY`).
+- Menghapus batasan `$is_superadmin` pada menu Permit di sidebar dan menerapkan **RBAC proporsional**:
+  - **All Logged-in Users / Supervisor / Foreman:** Lihat & buat Risk Assessment / PTW di site-nya, edit selama `Draft`/`Revision`.
+  - **Area Owner / Superintendent / HSE / Manager / Director:** Hak Approve sesuai tier, Suspend (SWA), dan Close Permit.
+  - **Admin / Superadmin:** Full akses lintas proyek, override/edit, dan Delete permanen dengan konfirmasi.
+
+---
+
+## 7. Roadmap Implementasi Bertahap
+
+| Fase | Lingkup Pekerjaan | Output & Verifikasi |
+| :---: | :--- | :--- |
+| **Fase 1** | **Sidebar Restructure, DB Setup & Migration** | Menu sidebar baru + badge live count, pemisahan `Incident Management`, migrasi kolom `permit_*` + `risk_register_index` (backfill 76 RA & 18 PTW), perbaikan bug SQL/RBAC |
+| **Fase 2** | **Unified Risk Register (UI & Core Functions)** | Halaman `Risk Register` bergaya TERAS360 v4 (tabel enterprise, View Selector, Column Picker, 5×5 Interactive Heatmap, Quick Preview Drawer, One-Click Create PTW, Revision & PDF Export) |
+| **Fase 3** | **Permit to Work v5 (Register, Form & Approval)** | Halaman `Permit Register` v5, Wizard Pengajuan PTW (Core + Supplementary Certs, HRIS Autocomplete, SIMOPS Conflict Detector, Dynamic 4-Tier Digital Approval, Gas Test/LOTO tab, Handback Closure) |
+| **Fase 4** | **Field QR, Notifications & `My Open Actions` Sync** | Halaman cetak PTW + QR Live Verification, integrasi Email (`Mailer.php`) + WhatsApp (`Wablas`), sinkronisasi antrean approval ke `My Open Actions`, uji end-to-end |
+
+---
+
+## 8. Acceptance Criteria (Definisi Selesai)
+- [ ] Sidebar menampilkan menu baru yang menyatukan Risk Register & Permit to Work, lengkap dengan sub-menu dan live badge count; `Incident Management` berdiri bersih.
+- [ ] Seluruh **76 dokumen Risk Assessment** lintas 6 metodologi tampil terpadu di tabel Risk Register tanpa kehilangan data lama.
+- [ ] Seluruh **18 data Permit** tampil mulus di tabel Permit Register baru tanpa error SQL baik untuk Superadmin maupun User site.
+- [ ] 100% tampilan mengikuti tema TERAS360 v4 (tanpa `cdn.tailwindcss.com`, konsisten dengan `Hazard` & `Event Notification`, responsif desktop & mobile).
+- [ ] Pembuatan PTW wajib memilih RA `Approved`, otomatis menarik Risk Level & menentukan jumlah level approval (1–4), mendeteksi konflik SIMOPS, mengirim notifikasi WA/Email, dan menyediakan QR validasi lapangan.
+- [ ] Semua file PHP lulus `php -l`, JS lulus `node --check`, dan flow CRUD + Approval teruji via transaksi DB.
+
+---
+
+## 9. Keputusan yang Diperlukan Sebelum Eksekusi (Mohon Konfirmasi User)
+1. **Nama Menu Sidebar Pilihan:** Dari 12 rekomendasi di Bagian 2, nama mana yang dipilih? *(Saran terbaik: **#1 Control of Work** atau **#2 Risk & Permit Control**).*
+2. **Nama Menu Insiden:** Apakah menu lama `Incident & Risk` kita ubah menjadi **`Incident Management`** (khusus Event Notification)?
+3. **Prioritas Eksekusi:** Apakah langsung kita eksekusi bertahap mulai **Fase 1 → Fase 4** seluruhnya, atau ingin meninjau hasil **Fase 1 + Fase 2 (Risk Register)** terlebih dahulu sebelum masuk ke **Fase 3 (Permit System)**?
