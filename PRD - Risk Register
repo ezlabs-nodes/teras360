@@ -1,0 +1,187 @@
+# PRD — Risk Register v6: Rename, Ultra-Clean Hazard-Parity UI & Unified Form/PDF/Notification
+
+| Metadata | Detail |
+| :--- | :--- |
+| **Product** | TERAS360 HSE Management System — Control of Work (CoW) |
+| **Target Module** | Rename `modules/risk-assesment` &rarr; **`modules/risk-register`** |
+| **Design Benchmark** | 1:1 Visual & UX Parity dengan `modules/hazard/index.php` (`Hazard Index`), `modules/hazard/hazardreport.php`, dan `modules/event-notification/_incident_form.php` |
+| **Data Scope** | **76 dokumen eksisting** lintas 6 metodologi (`HIRADC`, `JSA`, `JHA`, `IBAPR`, `BowTie`, `HAZOP`) — **Zero Data Loss** |
+| **Status** | Draft for Approval — Menunggu persetujuan user sebelum eksekusi kode |
+
+---
+
+## 1. Ringkasan Perubahan Utama (Berdasarkan Feedback User)
+
+| # | Permintaan User | Solusi Teknis di PRD Ini |
+| :-: | :--- | :--- |
+| **1** | Ganti nama folder `modules/risk-assesment` menjadi **`modules/risk-register`** | Rename direktori penuh + update seluruh **13 file** yang mereferensikan `risk-assesment` (`sidebar.php`, `topbar.php`, `permit/*`, `settings/index.php`, `risk-register/*`) |
+| **2** | Tampilan index awal **hanya berupa tabel bersih** (identik dengan `Hazard Index`); pindahkan Header CoW + 5 KPI Card + 5×5 Heatmap ke **Advanced View** & masukkan toggle-nya ke tombol Pengaturan (`🔧`) | Default `index.php` tampil super bersih: hanya 1 card putih berisi Toolbar + `Show 25 entries` + Tabel Monokrom Airy; tombol `Advanced View` masuk di dropdown Wrench (`🔧`) |
+| **3** | Pindahkan tombol **`+ New`** (New Risk Register) ke **samping kiri tombol Pengaturan (`🔧`)** | Toolbar kanan persis `Hazard Index`: `[ + New ]` lalu `[ 🔧 ]` |
+| **4** | Pisahkan kolom **Tanggal** dan **DOC NUMBER**, perbaiki format penomoran dokumen agar seragam dengan modul lain, dan **hilangkan kolom `ACTIONS`** | Kolom 1: `CREATED DATE` (`mm/dd/yy`) · Kolom 2: `RISK NUMBER` (**`RR-XXXXXX`**, klik langsung buka halaman Detail/Edit) · Kolom `ACTIONS` dihapus total |
+| **5** | Normalisasi kolom **`AREA`** sesuai database `proyek` eksisting + dropdown **`AREA / FACILITY`** & **otomatis deteksi `LOCATION`** (`koordinat_locations`) | Semua 76 data lama dinormalisasi ke `proyek.id_proyek` (mis. `Refractory Repair and Maintenance Services`) + dropdown jalur penuh `PT. Teras Teknik Perdana\Indonesia\<lokasi>\<nama_proyek>` + cascading auto-detect `LOCATION` |
+| **6** | Samakan halaman **Create, Edit, Detail, dan Save to PDF** dengan modul lain (`Hazard Report` & `Event Notification`) | Dibangun halaman terpadu `input.php`, `edit.php`, `_risk_form.php`, dan `export_pdf.php` bergaya Executive Gradient Banner + Tabbed Card + Wrench Menu (`Send Notification`, `Duplicate`, `Save to PDF`, `Create PTW`, `Delete Admin`) |
+| **7** | Tambahkan **Alur Komunikasi & Notifikasi ke Person (Email & WhatsApp)** | Section **`Additional Person(s) to Notify`** (HRIS autocomplete + `DELIVERY STATUS` + `Send Notification Now`) terhubung ke `Mailer.php` (ringkas 1 layar) & `WhatsAppNotifier.php` (kolom HRIS `handphone`) + Banner konfirmasi setelah Save |
+
+---
+
+## 2. Rename Modul: `risk-assesment` &rarr; `risk-register`
+
+- **Folder:** `c:\laragon\www\teras360\dashboard-k3\modules\risk-assesment` &rarr; **`c:\laragon\www\teras360\dashboard-k3\modules\risk-register`**
+- **Daftar 13 file yang diperbarui path-nya (hasil audit `Select-String`):**
+  1. `includes/sidebar.php` (5 referensi: `Publish`, `Control of Work (CoW)` + `$current_module = 'risk-register'`)
+  2. `includes/topbar.php` (1 referensi)
+  3. `modules/settings/index.php` (1 referensi)
+  4. `modules/permit/index.php`, `create.php`, `print.php`, `verify.php`, `api/cow_actions.php`, `api/get_ra_documents.php`, `api/save_permit.php` (9 referensi)
+  5. `modules/risk-register/cow_setup.php`, `index.php`, `jha/view.php` (22 referensi internal)
+- **URL Baru:**
+  - List / Index: `/modules/risk-register/`
+  - Advanced View: `/modules/risk-register/?mode=advanced`
+  - Create New: `/modules/risk-register/input.php`
+  - Detail / Edit: `/modules/risk-register/edit.php?method=JSA&id=1` (atau `?rr=RR-100001`)
+  - Export PDF: `/modules/risk-register/export_pdf.php?method=JSA&id=1`
+
+---
+
+## 3. Redesain Index Awal (1:1 Parity dengan `Hazard Index`)
+
+### 3.1 Tampilan Default (`mode = list`) — Pure Clean Table
+Mengikuti screenshot referensi `Hazard Index` (`All Hazards (1,508)`):
+- **TIDAK ADA** header judul besar, **TIDAK ADA** tab switcher CoW, **TIDAK ADA** 5 KPI card, dan **TIDAK ADA** strip filter metodologi di tampilan default.
+- Hanya 1 kartu putih bersih (`border: 1px solid #e2e8f0; border-radius: 14px`) dengan:
+  - **Baris Toolbar Atas:**
+    - **Kiri:** Dropdown View Selector (`All Risk Registers (76)`) + Input `Quick Filter` (ikon kaca pembesar di kanan).
+    - **Kanan:** Tombol hitam **`+ New`** (tepat di samping kiri tombol pengaturan) + Tombol pengaturan **`🔧`** (Wrench).
+  - **Isi Dropdown Tombol Pengaturan (`🔧`):**
+    - `Advanced View & Analytics` *(toggle `?mode=advanced` — menampilkan CoW Switcher, 5 KPI Cards, Methodology Pills, dan 5×5 Interactive Risk Heatmap)*
+    - `Add / Remove Columns` *(modal pengaturan kolom, tersimpan per user)*
+    - `Export to CSV / Excel`
+    - `Switch to Permit to Work` (`/modules/permit/`)
+  - **Baris Entries:** `Show [25 v] entries` (opsi `10`, `25`, `50`, `100`, `All`) + pagination bersih di footer tabel.
+
+### 3.2 Struktur Kolom Tabel Utama (Tanpa Kolom `ACTIONS`)
+Kolom tanggal & nomor dokumen dipisah, bergaya teks bersih monokrom seperti `Hazard Index`:
+
+| # | Header Kolom | Format Tampilan | Default |
+| :-: | :--- | :--- | :-: |
+| 1 | **`CREATED DATE`** | `11/30/26` (sortable, terpisah dari nomor dokumen) | ✓ |
+| 2 | **`RISK NUMBER`** | **`RR-100076`** (teks bold hijau-teal `#0f766e` — klik langsung masuk ke halaman **Detail / Edit**) | ✓ |
+| 3 | **`METHOD`** | Teks bersih (`HIRADC`, `JSA`, `JHA`, `IBAPR`, `BowTie`, `HAZOP`) | ✓ |
+| 4 | **`AREA`** | Nama proyek standar dari tabel `proyek` (mis. `Refractory Repair and Maintenance Services`) | ✓ |
+| 5 | **`DESCRIPTION / ACTIVITY`** | Judul aktivitas / pekerjaan (bersih tanpa sub-badge ramai) | ✓ |
+| 6 | **`INITIAL RISK`** | Format ringkas identik Hazard: `20 - Extreme`, `15 - High`, `8 - Medium`, `3 - Low` | ✓ |
+| 7 | **`RESIDUAL RISK`** | Format ringkas: `6 - Medium`, `3 - Low` | ✓ |
+| 8 | **`STATUS`** | Teks bersih: `Approved`, `Pending Approval`, `Draft`, `Revision`, `Rejected` | ✓ |
+| 9 | **`PREPARED BY`** | Nama penyusun (HRIS, bold seperti `REPORTED BY` di Hazard) | ✓ |
+| 10 | **`LEGACY REF`** | Nomor lama (mis. `BWT-202604-0001`, `JSA-G.4`) *(opsional via Column Picker)* | ○ |
+| 11 | **`LINKED PTW`** | Jumlah PTW terkait *(opsional via Column Picker)* | ○ |
+
+> [!NOTE]
+> **Kolom `ACTIONS` dihilangkan sepenuhnya.** Untuk melihat detail, mengedit, mencetak PDF, menyetujui, mengirim notifikasi, atau membuat Permit to Work, pengguna cukup **mengklik `RISK NUMBER` (`RR-XXXXXX`)** — konsisten 100% dengan `Hazard Index` dan `Event Notification`.
+
+### 3.3 Tampilan `Advanced View` (`?mode=advanced`)
+Diaktifkan dari menu **`🔧 → Advanced View & Analytics`** (atau dari sidebar `Overview & Risk Heatmap`), menampilkan:
+1. Header `Control of Work (CoW) — Unified Risk Register` + Switcher Tab (`Risk Register` | `Permit to Work` | `SIMOPS Control`)
+2. **5 KPI Summary Cards** (`Total Risk Registers`, `Approved / Active`, `Pending Approval`, `High & Extreme Risk`, `Linked to PTW`)
+3. **Methodology Filter Pills** (`All`, `HIRADC`, `JSA`, `JHA`, `IBAPR`, `BowTie`, `HAZOP`) + **Area/Project Filter**
+4. **Interactive 5×5 ISO 45001 Risk Matrix Heatmap** (Initial vs. Residual toggle, klik sel langsung filter tabel di bawahnya)
+
+---
+
+## 4. Standarisasi Penomoran Dokumen (`RR-XXXXXX`) & Normalisasi Database `AREA`
+
+### 4.1 Standarisasi Nomor Dokumen (`RR-XXXXXX`)
+Selaras dengan format 6 digit modul lain di TERAS360 (`HZ-190112` pada Hazard Reporting, `IN-898001` pada Event Notification):
+- **Format Baru:** **`RR-XXXXXX`** (contoh: `RR-100001` s/d `RR-100076` untuk 76 data eksisting; dokumen baru lanjut otomatis `RR-100077`, dst.).
+- **Pelestarian Referensi Lama:** Nomor dokumen lama (`TTP-HIRADC-202604-002`, `JSA-G.4`, `BWT-202604-0001`, `HAZ-AMMAN-001`, dll.) disimpan otomatis di kolom `legacy_doc_no` pada tabel metadata terpadu **`risk_register_meta`** (di database utama atau `terasmyi_risk_assesment`) sehingga tidak ada histori dokumen ISO yang hilang.
+
+### 4.2 Normalisasi `AREA / FACILITY` & Auto-Detect `LOCATION`
+Berdasarkan audit tabel `proyek` (9 proyek aktif) dan data eksisting di 6 tabel RA:
+- **Dropdown `AREA / FACILITY *`** pada Create/Edit menggunakan format jalur penuh standar (persis screenshot #3 & #4):
+  `PT. Teras Teknik Perdana\Indonesia\<lokasi>\<nama_proyek>`
+  - Contoh: `PT. Teras Teknik Perdana\Indonesia\Sumbawa Barat, NTB\Refractory Repair and Maintenance Services`
+- **Auto-Detect `LOCATION`:**
+  - Saat user membuka form baru, `AREA / FACILITY` otomatis ter-pilih sesuai `id_proyek` user HRIS yang login.
+  - Begitu `AREA / FACILITY` dipilih/diubah, dropdown **`LOCATION`** otomatis terfilter dari tabel `koordinat_locations` (`WHERE id_proyek = ?`), disertai field opsional `SPECIFIC LOCATION` untuk detail area kerja (mis. `Double Flash Furnace`, `Anode Casting Shop`).
+- **Backfill Normalisasi 76 Data Eksisting:**
+  - Seluruh data lama dengan kata kunci smelter/refractory/Amman (`Smelter Amman Mineral Industri`, `Smelter Area`, `Anode Casting Shop`, `Double Flash Furnace`, `PMR Rotary Kiln`, `Acid Plant`, `Maintenance Refractory`, `Refractory Smelter`) otomatis dipetakan ke **`id_proyek = 1` (`Refractory Repair and Maintenance Services`)** dengan sub-lokasi aslinya tersimpan utuh di `specific_location`.
+  - Data `Project Office (PP)` dipetakan ke `id_proyek = 1` (atau `4` Head Officer - Jakarta bila sesuai HRIS), sehingga kolom `AREA` di tabel Index 100% seragam dengan data `Hazard Index`.
+
+---
+
+## 5. Penyelarasan Halaman Create, Edit, Detail & Save to PDF
+
+Mengadopsi layout **1:1 dengan `Event Notification` (`_incident_form.php`) & `Hazard Report` (`hazardreport.php`)**:
+
+### 5.1 Header & Top Action Bar (Create / Edit / Detail)
+- **Executive Gradient Hero Banner:** `#0f172a → #1e3a5f → #115e59` dengan breadcrumb `Home · Control of Work (CoW) · Risk Register`.
+- **Card Header:**
+  - Kiri: `Risk Register : RR-100076` + badge metode (`JSA` / `HIRADC` / `BowTie` / dll.) + status (`Approved` / `Pending`).
+  - Kanan: Tombol **`Save`** (hitam `#0f172a`), **`× Close`** (kembali ke index), **`+ New`**, dan **Wrench Menu (`🔧`)**:
+    - `Send Notification (WA / Email)`
+    - `Create Permit to Work from this RA`
+    - `Duplicate / Create Revision`
+    - **`Save to PDF`** *(membuka `/modules/risk-register/export_pdf.php`)*
+    - `Open Legacy Method Editor` *(tautan cadangan ke editor khusus BowTie/HAZOP/HIRADC jika dibutuhkan)*
+    - `Delete Record (Admin)` *(khusus Admin / Superadmin)*
+- **Locking Rule (Konsisten dengan Event Notification):**
+  - Status `Draft` / `Pending Approval` / `Revision`: dapat diedit oleh pembuat / HSE / Admin.
+  - Status `Approved`: terkunci *Read-Only* untuk non-admin; Admin/Superadmin memiliki tombol `Edit Record` untuk unlock, atau user biasa dapat klik `Create Revision`.
+
+### 5.2 Struktur Tab di Dalam Form Detail / Create / Edit
+1. **Tab 1 — `Risk Profile & Scope`:**
+   - `RISK NUMBER (SYSTEM GENERATED)` (`RR-XXXXXX`) | `LEGACY / CLIENT REF NUMBER`
+   - `PREPARED BY *` (HRIS autocomplete) | `METHODOLOGY *` (`HIRADC`, `JSA`, `JHA`, `IBAPR`, `BowTie`, `HAZOP`)
+   - `CREATED DATE` | `NEXT REVIEW / VALID UNTIL`
+   - `AREA / FACILITY *` (dropdown jalur penuh `proyek` + auto-detect site user)
+   - `LOCATION *` (auto-filter dari `koordinat_locations` by `id_proyek`) | `SPECIFIC LOCATION`
+   - `RESPONSIBLE DEPARTMENT (DIVISION) *` | `WORK ACTIVITY / TITLE *`
+   - `SCOPE & DESCRIPTION *` | `REQUIRED PPE & EQUIPMENT`
+   - **Summary Risk Profile (Initial vs. Residual 5×5)** (auto-calculated dari Tab 2, atau dapat dipilih via Interactive 5×5 Matrix Modal)
+   - **Additional Person(s) to Notify** (HRIS multi-picker + `DELIVERY STATUS` column `Sent / Partial / Failed / Pending` + tombol `Send Notification Now`)
+2. **Tab 2 — `Hazard & Control Matrix`:**
+   - Tabel baris bahaya/langkah kerja yang dinamis (`+ Add Row`, inline edit/reorder/hapus) dengan kolom standar ISO 45001:
+     - `No` | `Work Step / Activity` | `Hazard / Top Event / Deviation` | `Potential Consequence` | `Initial Risk (L × C = Score)` | `Hierarchy of Controls (ELI / SUB / ENG / ADM / PPE)` | `Residual Risk (L × C = Score)` | `Control Owner (PIC)`
+   - Otomatis membaca & menyimpan kembali ke tabel detail asli masing-masing metodologi (`hiradc_assessments`, `jsa_steps`, `jha_steps`, `ibapr_assessments`, `bowtie_threats` + `barriers`, `hazop_deviations`) agar **100% kompatibel dengan data eksisting**.
+3. **Tab 3 — `Approval & Communication`:**
+   - **Multi-Tier Verification & Approval Card** (Progress bar + sign-off: `L1 HSE / Reviewer`, `L2 Dept / Site Manager`, `L3 Director / Corporate HSE` sesuai Risk Level).
+   - **Communication & Review Log Stream** (catatan revisi, komentar reviewer, log notifikasi terkirim).
+4. **Tab 4 — `Linked PTW & Attachments`:**
+   - Daftar Permit to Work yang menggunakan Risk Register ini + tombol 1-klik `+ Create Permit to Work`.
+   - File Attachments (drag-and-drop + inline image thumbnail & PDF preview).
+
+### 5.3 Alur Notifikasi Email & WhatsApp (`Additional Person(s) to Notify`)
+- Menggunakan engine yang sudah teruji di `Event Notification`:
+  - **Email (`Mailer.php`):** Template HTML eksekutif ringkas 1 layar (Risk Number `RR-XXXXXX`, Method, Title, Area/Location, Initial & Residual Risk, Status, tombol langsung `https://k3.teras360.my.id/modules/risk-register/edit.php?...`).
+  - **WhatsApp (`WhatsAppNotifier.php` / Wablas):** Mengambil nomor dari kolom HRIS **`handphone`** (bukan `no_hp`), format pesan ringkas & informatif.
+  - **In-App (`notifications`):** Mengirim notifikasi lonceng ke akun user penerima.
+  - **Post-Save Confirmation Banner:** Setelah klik `Save`, redirect ke `/modules/risk-register/?saved=1&rr=RR-XXXXXX` dengan banner hijau + pill status terkirim Email & WhatsApp (identik dengan `Hazard` & `Event Notification`).
+
+### 5.4 Save to PDF (`export_pdf.php`)
+- Format cetak eksekutif identik dengan `modules/event-notification/export_pdf.php` (header PT. Teras Teknik Perdana + logo + `RR-XXXXXX` + status pill + metadata Area/Location/Prepared By + tabel Initial vs. Residual Hazard & Control Matrix + blok tanda tangan digital Approval + footer ISO/timestamp + tombol Print/Save PDF).
+
+---
+
+## 6. Rencana Skema Metadata Tambahan (`risk_register_meta`)
+
+Untuk menyatukan `RR-XXXXXX`, `id_proyek`, `id_location`, `specific_location`, `notify_persons_json`, `notify_status_json`, dan `attachments_json` di seluruh 6 tabel metodologi **tanpa merusak kolom asli tabel lama**, kita buat 1 tabel ringan di database utama (`dashboard-k3`):
+- **`risk_register_meta`**:
+  - `id` (PK), `rr_number` (`VARCHAR(20) UNIQUE`, mis. `RR-100001`), `source_method` (`ENUM('HIRADC','JSA','JHA','IBAPR','BOWTIE','HAZOP')`), `source_id` (`INT`), `legacy_doc_no` (`VARCHAR(80)`), `id_proyek` (`INT NULL`), `id_location` (`INT NULL`), `specific_location` (`VARCHAR(255)`), `responsible_dept` (`VARCHAR(150)`), `notify_persons_json` (`LONGTEXT`), `notify_log_json` (`LONGTEXT`), `attachments_json` (`LONGTEXT`), `created_at`, `updated_at`.
+  - Unique key `(source_method, source_id)` + **idempotent auto-backfill** untuk seluruh **76 dokumen eksisting** (otomatis mengisi `RR-100001..RR-100076` & memetakan `id_proyek` dari data lama).
+
+---
+
+## 7. Roadmap Eksekusi & Verifikasi
+
+| Tahap | Lingkup Pekerjaan | Verifikasi |
+| :---: | :--- | :--- |
+| **Tahap 1** | Rename folder `modules/risk-assesment` &rarr; `modules/risk-register` + update 13 file referensi + setup tabel `risk_register_meta` & backfill 76 dokumen (`RR-100001..RR-100076` & `id_proyek`) | Zero broken links; 76/76 dokumen punya `RR-XXXXXX` & `AREA` terstandarisasi |
+| **Tahap 2** | Redesain `modules/risk-register/index.php` (1:1 Hazard Index: pure table default, `+ New` di kiri `🔧`, `Advanced View` di dalam `🔧`, pisah kolom `CREATED DATE` & `RISK NUMBER`, hapus kolom `ACTIONS`, `Show 25 entries`) | Visual & fungsional identik Hazard Index; `php -l` & `node --check` OK |
+| **Tahap 3** | Bangun Unified Form & Detail (`input.php`, `edit.php`, `_risk_form.php`, `api/save_risk.php`, `export_pdf.php`) dengan `AREA / FACILITY` dropdown + auto-detect `LOCATION`, Hazard & Control Matrix editor lintas 6 metode, Approval, dan `Additional Person(s) to Notify` (Email + WA) | Rolled-back INSERT/UPDATE test + live `php -l` + PDF render test |
+| **Tahap 4** | Sinkronisasi tautan dengan `modules/permit/` (`create.php`, `index.php`, `get_ra_documents.php`) agar PTW juga menampilkan nomor `RR-XXXXXX` | End-to-end CoW check (`Risk Register` &harr; `Permit to Work`) |
+
+---
+
+## 8. Konfirmasi Sebelum Eksekusi
+Mohon konfirmasi jika PRD ini sudah sesuai (atau beri komentar jika ada penyesuaian):
+1. **Format Penomoran Dokumen:** Setuju menggunakan **`RR-100001` s/d `RR-100076`** (6 digit seperti `HZ-190112` & `IN-898001`), dengan nomor lama tetap tersimpan sebagai `Legacy Ref`?
+2. **Pemetaan `AREA` Default Data Lama:** Seluruh data lama yang bertuliskan area Smelter / Refractory / Amman otomatis dipetakan ke **`Refractory Repair and Maintenance Services`** (`id_proyek = 1`) sementara nama area spesifiknya (mis. `Double Flash Furnace`, `Anode Casting Shop`) disimpan di `Specific Location`?
