@@ -1,0 +1,131 @@
+# PRD — Risk Register Form v7: Standalone Layout, Dynamic Methodology Matrix, Team Charter & Auto-Save
+
+| Metadata | Detail |
+| :--- | :--- |
+| **Module** | `modules/risk-register/` (`input.php`, `edit.php`, `_risk_form.php`, `api/save_risk.php`, `export_pdf.php`) |
+| **Visual Benchmark** | 1:1 Parity dengan `modules/hazard/hazardreport` & `modules/event-notification/input.php` (Standalone Full-Width, tanpa Sidebar/Topbar) |
+| **Key Upgrades** | Dynamic 6-Methodology Matrix Editor, Risk Assessment Team Charter, PPE Icon Checklist, Notify Modal Picker, Communication & Approval Tab, Duplicate + Log Entries + PDF, dan **Dual-Layer Auto-Save** |
+| **Status** | Draft for Approval — Menunggu persetujuan user sebelum eksekusi |
+
+---
+
+## 1. Ringkasan 13 Perubahan Utama (Sesuai Review & 8 Screenshot User)
+
+| # | Area | Perubahan Target |
+| :-: | :--- | :--- |
+| **1** | **Layout Halaman Input / Edit** | Berdiri sendiri (**Standalone Page — tanpa Sidebar & Topbar**), membuka halaman penuh dengan Executive Gradient Hero Banner (`Home > Control of Work (CoW) > Risk Register`), identik 1:1 dengan `modules/hazard/hazardreport` |
+| **2** | **`RISK NUMBER (SYSTEM GENERATED)`** | Pada halaman Create (`input.php`), nomor **`RA-XXXXX`** ditampilkan **blurred (`filter: blur(4px)`)** dengan label `RISK NUMBER (GENERATED ON SAVE)` — baru tampil tajam setelah tersimpan (identik `Hazard Report`) |
+| **3** | **Pembersihan Field Tab 1** | **Hapus** `LEGACY / CLIENT REFERENCE NUMBER` dan **Hapus** dropdown `DOCUMENT STATUS` dari Tab 1 (status dikelola otomatis oleh alur `Communication & Approval` & Draft/Auto-save) |
+| **4** | **`PREPARED BY (HRIS) *`** | Terkoneksi penuh ke database HRIS `terasmyi_hris.karyawan_baru` (privacy-safe type-to-search + ikon kaca pembesar `🔍`), otomatis mengisi nama lengkap HRIS user login (bukan `superadmin`) |
+| **5** | **`RESPONSIBLE DEPARTMENT (DIVISION) *`** | Diubah dari input teks menjadi **Dropdown 8 Divisi standar** (`Divisi HSE`, `Divisi Konstruksi`, `Divisi Marketing`, `Divisi HR & GA`, `Divisi Keuangan`, `Divisi Project & Maintenance`, `Divisi Engineering`, `Divisi Supply Chain & Material Control`) |
+| **6** | **`REQUIRED PPE & SAFETY EQUIPMENT`** | Diubah menjadi **Checklist interaktif berikon** (12 APD & perlengkapan keselamatan standar lapangan) |
+| **7** | **`Risk Assessment Team`** | Ditambahkan kartu khusus identik `Investigation Team Charter`: `ROLE`, `FULL NAME` (HRIS search + `🔍`), `BADGE ID` (auto), `POSITION` (auto), `DEPARTMENT` (auto), tombol `+ Add Member` |
+| **8** | **`Additional Person(s) to Notify`** | Menggunakan **Modal Picker 1:1** seperti Hazard/Event: checkbox channel `[✓] Email` & `[✓] WhatsApp`, pencarian 3 kolom (`NAME`, `AREA / PROJECT`, `BADGE ID`, `EMAIL`), privacy-safe (`min 2 chars`), `Full List / Selected Items Only`, `Clear All`, `OK` |
+| **9** | **Dynamic Methodology `Hazard & Control Matrix`** | Ketika user memilih `METHODOLOGY *` (`JSA`, `HIRADC`, `JHA`, `IBAPR`, `BowTie`, `HAZOP`), struktur & field **Tab 2 otomatis berubah menyesuaikan metodologi** dengan desain **Card-Row responsif** (tidak sempit/terpotong), tombol reorder `↑ ↓`, duplicate step, dan dropdown L×C yang lega |
+| **10** | **Tab 3: `Communication & Approval`** | Mengganti `Approval & Governance` menjadi **`Communication & Approval`** 1:1 dengan `Event Notification`: Kartu Kiri (`External / Client Review Handling`), Kartu Kanan (`Management Verification & Approval` 2–3 tahap), dan Kartu Bawah (`Live Escalation & Review Log` dengan filter `All / Internal / Escalation / External`) |
+| **11** | **Tab 4: `Linked Permit to Work`** | **Menghapus `File Attachments (0)`** (sistem full digital). Tab 4 fokus menampilkan daftar **Permit to Work (`PTW/...`)** yang terhubung ke RA ini + tombol `+ Create Permit to Work` |
+| **12** | **Menu Pengaturan (`🔧`)** | Disamakan 1:1: `Send Notification (WA / Email)`, **`Duplicate`** (aktif — menyalin RA + seluruh langkah bahaya & tim ke draft `RA-XXXXX` baru), **`Save to PDF`** (format seragam modul lain), **`Log Entries`** (modal riwayat aktivitas/audit), dan `Delete (Admin)` |
+| **13** | **Smart Auto-Save** | **Auto-Save 2 Lapis** (LocalStorage setiap 3 detik + Background Server Draft Auto-Save setiap 20 detik / 5 detik setelah berhenti mengetik) dengan indikator status live di header (`Draft auto-saved 06:45 ✓`) tanpa memicu notifikasi WA/Email sebelum tombol `Save` ditekan |
+
+---
+
+## 2. Spesifikasi Detail Per Bagian
+
+### 2.1 Standalone Page & Header Bar
+- `input.php` dan `edit.php` merender `<!DOCTYPE html>` mandiri (memuat Bootstrap 5, FontAwesome 6, Inter font — **tanpa `sidebar.php` & `topbar.php`**).
+- **Hero Banner:** Gradasi `#0f172a → #1e3a5f → #115e59`, breadcrumb `Home > Control of Work (CoW) > Risk Register` (klik `Risk Register` kembali ke `/modules/risk-register/`).
+- **Card Header:**
+  - Kiri: `Risk Register : RA-10077` + badge metodologi + **Indikator Auto-Save Live** (mis. `● Auto-saved 06:48:12`).
+  - Kanan: `[ 💾 Save ]` `[ × Close ]` `[ + New ]` `[ 🔧 ]`.
+  - Isi dropdown **`🔧`**:
+    1. `Send Notification (WA / Email)`
+    2. `Duplicate` *(membuka `/modules/risk-register/input.php?duplicate_method=JSA&duplicate_id=12` — menyalin seluruh profil, tim, APD, dan baris bahaya ke nomor `RA-XXXXX` baru)*
+    3. `Save to PDF` *(membuka `/modules/risk-register/export_pdf.php` — format A4 eksekutif seragam dengan Event Notification & Hazard Report)*
+    4. `Log Entries` *(modal riwayat audit: Created, Auto-Saved, Updated, Approved/Rejected, Notification Sent)*
+    5. *(Admin only)* `Delete Record (Admin)`
+
+### 2.2 Tab 1 — `Risk Profile & Scope`
+1. **Baris 1:**
+   - `DATE ENTERED (SYSTEM GENERATED)` *(blurred pada Create, identik Hazard Report)* | `VALID UNTIL / NEXT REVIEW DATE` (`date`)
+2. **Baris 2:**
+   - `RISK NUMBER (GENERATED ON SAVE)` *(blurred pada Create: `RA-10077 (Generated on Save)`, tajam pada Edit)* | `METHODOLOGY *` (`JSA`, `HIRADC`, `JHA`, `IBAPR`, `BOWTIE`, `HAZOP` — `onchange` langsung memperbarui tampilan Tab 2!)
+3. **Baris 3:**
+   - `PREPARED BY (HRIS) *` *(input HRIS autocomplete + tombol `🔍`, otomatis mencari nama lengkap user login dari `terasmyi_hris.karyawan_baru`)* | `RESPONSIBLE DEPARTMENT (DIVISION) *` *(Dropdown 8 divisi resmi)*
+4. **Baris 4–5 (Normalized Area & Auto-Detect Location):**
+   - `AREA / FACILITY *` *(jalur penuh `PT. Teras Teknik Perdana\Indonesia\<lokasi>\<nama_proyek>`, auto-detect dari site HRIS user)*
+   - `LOCATION (AUTO-DETECTED BY AREA) *` *(otomatis terfilter dari `koordinat_locations.id_proyek`)* | `SPECIFIC LOCATION / EQUIPMENT`
+5. **Baris 6–7:**
+   - `WORK ACTIVITY / TITLE *` | `SCOPE & DESCRIPTION`
+6. **Section `REQUIRED PPE & SAFETY EQUIPMENT` (Checklist Berikon):**
+   12 chip/kartu checklist interaktif dengan ikon FontAwesome:
+   - `Safety Helmet` (`fa-hard-hat`) · `Safety Glasses` (`fa-glasses`) · `Ear Plug / Muff` (`fa-ear-listen`) · `Dust / Gas Respirator` (`fa-mask-face`)
+   - `Safety Gloves` (`fa-hand`) · `Safety Shoes` (`fa-shoe-prints`) · `High-Vis Vest` (`fa-vest`) · `Full Body Harness` (`fa-person-falling-burst`)
+   - `Face Shield / Welding` (`fa-shield-halved`) · `Fire Extinguisher (APAR)` (`fa-fire-extinguisher`) · `Chemical / Heat Suit` (`fa-user-shield`) · `Barricade / LOTO` (`fa-triangle-exclamation`)
+7. **Section `Risk Assessment Team` (Identik `Investigation Team Charter`):**
+   - Header bernomor + tombol `+ Add Member`
+   - Default 3 baris siap isi: `Team Leader`, `HSE Representative`, `Area Supervisor` (bisa tambah `Technical / Engineering`, `Worker Representative`, `Contractor PIC`).
+   - Kolom: `ROLE` | `FULL NAME` (HRIS search + `🔍`) | `BADGE ID` (auto) | `POSITION` (auto) | `DEPARTMENT` (auto `divisi`) | `[ × ]`.
+8. **Section `ADDITIONAL PERSON(S) TO NOTIFY` (Modal Picker 1:1):**
+   - Input klik-buka modal + ikon `🔍` + teks kecil `🔔 Channel: Email & WhatsApp` + ringkasan chip penerima terpilih & status pengiriman.
+   - Modal Picker menampilkan checkbox `Email` & `WhatsApp`, 3 filter kolom (`Search name...`, `Filter area...`, `Search Badge ID...`), privacy guard minimal 2 karakter, radio `Full List` / `Selected Items Only`, `Clear All`, `✓ OK`, `× Cancel`.
+
+### 2.3 Tab 2 — Dynamic Methodology `Hazard & Control Matrix` (Responsive Card-Row Editor)
+Menggantikan tabel sempit yang terpotong menjadi **Responsive Step-Card Editor** yang lega, mudah dibaca, dan otomatis menyesuaikan skema berdasarkan `METHODOLOGY *` di Tab 1:
+
+| Methodology | Field Khusus yang Muncul Otomatis di Setiap Kartu Langkah |
+| :--- | :--- |
+| **JSA** *(Job Safety Analysis)* | `Work Step / Sequence` · `Potential Hazard` · `Risk / Impact` · `Initial Risk (L 1–5 × C 1–5)` · `Safe Work Control Measures` · `Residual Risk (L 1–5 × C 1–5)` |
+| **HIRADC** *(ISO 45001)* | `Activity` · `Work Type` (`Routine` / `Non-Routine`) · `Condition` (`Normal` / `Abnormal` / `Emergency`) · `Hazard / Energy Source` · `Consequence` · `Initial (L×C)` · `Hierarchy of Controls` (`ELI/SUB/ENG/ADM/PPE`) · `Existing & Treatment Controls` · `Residual (L×C)` · `Control Owner (PIC)` |
+| **JHA** *(Job Hazard Analysis)* | `Job Step` · `Hazard Identified` · `Initial Risk` · `Control Code` (`ELI/SUB/ENG/ADM/APD`) · `Recommended Control` · `Target Residual Risk` |
+| **IBAPR** *(SMK3 / MK3L)* | `Activity / MK3L Aspect` (`K3` / `Lingkungan` / `Mutu`) · `Risk Event & Cause` · `Impact & Legal Ref` · `Initial (P×K)` · `Control Measures` · `Residual (P×K)` · `Evaluation Target` |
+| **BOWTIE** *(Critical Risk)* | Header `Hazard & Top Event` + Kartu Baris: `Threat (Penyebab)` · `Preventive Barriers` · `Consequence (Dampak)` · `Mitigative Barriers` · `Initial & Residual Risk` |
+| **HAZOP** *(Process Safety)* | `Node / Equipment` · `Parameter` (`Flow/Temp/Press/Level`) · `Guide Word` (`No/More/Less/Reverse`) · `Deviation` · `Causes` · `Consequences` · `Existing Safeguards` · `Severity × Prob` · `Recommendations` |
+
+**Kontrol Kemudahan Input di Setiap Kartu Langkah:**
+- Header kartu: `#1` + Ringkasan badge warna live (`Initial: 9 Medium` &rarr; `Residual: 2 Low ↓`) + tombol **`↑` `↓` (Reorder)**, **`Duplicate Step`**, dan **`Remove`**.
+- Dropdown `Likelihood (1–5)` dan `Consequence (1–5)` yang lebar & jelas (bukan input angka kecil yang terpotong!).
+- Tombol sticky/bawah `+ Add Step / Item` agar input puluhan langkah tetap cepat.
+
+### 2.4 Tab 3 — `Communication & Approval` (1:1 dengan `Event Notification`)
+- **Kartu Kiri — `External / Client Review Handling`:**
+  - Dropdown `EXTERNAL PARTY INVOLVED?` (`No — Internal Handling Only` / `Yes — Client HSE / Consultant / Regulator Review`).
+  - Jika `Yes`: `Designated Contact`, chip pihak eksternal (`Client HSE`, `Main Contractor`, `Consultant / Third Party`, `Regulator / Disnaker`), dan `Review Notes`.
+- **Kartu Kanan — `Management Verification & Approval`:**
+  - Progress bar + badge `X / 2 Approved` (atau `X / 3 Approved` untuk High/Extreme).
+  - Stage 1: `Site / Project Manager` · Stage 2: `HSE Manager` · *(Stage 3 opsional jika High/Extreme: `Director / Corporate HSE`)* — masing-masing dengan tombol `Approve` / `Reject` bagi approver berwenang.
+- **Kartu Bawah — `Live Escalation & Review Log`:**
+  - Filter pill: `All`, `Internal`, `Escalation`, `External` + composer pesan live (tersimpan ke `risk_register_logs`).
+
+### 2.5 Tab 4 — `Linked Permit to Work` (Tanpa File Attachments)
+- Menghapus total bagian `File Attachments` upload.
+- Menampilkan daftar **Permit to Work (`PTW/...`)** yang terhubung ke Risk Register ini (Permit No, Core/Certs, Work Title, Location, Validity Window, Status) + tombol `+ Create Permit to Work`.
+
+### 2.6 Arsitektur Dual-Layer Auto-Save
+```mermaid
+flowchart LR
+    A["User mengetik di Form"] --> B["Debounce 3 detik → Simpan ke localStorage (Instant Recovery)"]
+    A --> C["Debounce 5 detik / Interval 20 detik → AJAX save_risk.php?autosave=1"]
+    C --> D["Simpan Draft ke DB (Tanpa kirim WA/Email, Tanpa Redirect)"]
+    D --> E["Header tampilkan: Draft auto-saved HH:MM:SS ✓"]
+    E --> F["User klik tombol Save → Official Save + Kirim WA/Email + Clear localStorage"]
+```
+- Jika record belum pernah disimpan (`source_id == 0`), auto-save pertama di server otomatis membuat draft `RA-XXXXX` di DB, mengisi `#f_source_id` dan memperbarui URL browser via `history.replaceState` ke `edit.php?method=...&id=...` sehingga refresh browser pun tidak kehilangan data!
+
+---
+
+## 3. Tambahan Kolom Metadata (`risk_register_meta` & `risk_register_logs`)
+Idempotent via `ensureCowSchema($conn)` (Zero Data Loss):
+- Tambah kolom di `risk_register_meta`:
+  - `team_json` (`LONGTEXT` — menyimpan daftar `Risk Assessment Team`)
+  - `external_handling_json` (`TEXT` — menyimpan `External / Client Review Handling`)
+  - `matrix_extra_json` (`LONGTEXT` — menyimpan field khusus per metodologi seperti `work_type`, `condition`, `mk3l`, `preventive_barriers`, `mitigative_barriers`, `node`, `parameter`, `guide_word` agar 100% lossless untuk semua 6 metode)
+  - `approval_sm_status`, `approval_sm_by`, `approval_sm_date`, `approval_hse_status`, `approval_hse_by`, `approval_hse_date`
+- Buat tabel **`risk_register_logs`** (`id`, `source_method`, `source_id`, `rr_number`, `channel` (`Internal|Escalation|External|System`), `actor_name`, `message`, `created_at`) untuk **Live Log** di Tab 3 & **`Log Entries`** di menu Wrench (`🔧`).
+
+---
+
+## 4. Rencana Implementasi & Verifikasi
+1. **Tahap 1:** Perbarui `cow_setup.php` (skema kolom baru `risk_register_meta` + `risk_register_logs` + helper `cowLogRiskEvent()`).
+2. **Tahap 2:** Perbarui `input.php`, `edit.php`, dan bangun ulang `_risk_form.php` secara standalone (tanpa sidebar/topbar) mencakup seluruh 13 fitur di atas (blurred `RA-XXXXX`, HRIS `Prepared By`, 8-divisi dropdown, PPE icon checklist, Team Charter, Notify Modal Picker, Dynamic 6-Method Responsive Matrix Editor, `Communication & Approval` tab, `Linked Permit to Work` tab, Wrench menu `Duplicate / PDF / Log Entries`, dan Dual-Layer Auto-Save).
+3. **Tahap 3:** Perbarui `api/save_risk.php` (dukungan `autosave=1`, `duplicate`, `add_log`, `get_logs`, penyimpanan `team_json` / `matrix_extra_json` / `external_handling_json`, dan `send_notify`) + selaraskan `export_pdf.php` (menampilkan Team Charter, PPE checklist, Dynamic Matrix, dan Approval block).
+4. **Tahap 4:** Verifikasi penuh (`php -l`, `node --check`, runtime render test `input.php` & `edit.php` & `export_pdf.php`, serta uji transaksi `autosave` & `duplicate`).
