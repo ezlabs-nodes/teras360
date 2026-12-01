@@ -1,144 +1,158 @@
-# Product Requirements Document (PRD) — v5.0
-## Industrial HSE Training & Competency Management System
-### Ruang Lingkup: Migas (Oil & Gas) · Smelter · Mining (Pertambangan) · Konstruksi
+# Product Requirements Document (PRD) — v6.0
+## Upgrade Training & Competency Management: Project-Based Architecture, CR80 High-Risk License ID Card & Advanced Compliance Analytics
 
 | Metadata | Detail |
 | :--- | :--- |
-| **Modul** | Training & Competency Management (`http://k3.localhost/modules/training/`) |
-| **Trial Web Interaktif** | [`http://k3.localhost/modules/training/trial.html`](http://k3.localhost/modules/training/trial.html) |
-| **Aplikasi** | TERAS360 — Dashboard K3 (`C:\laragon\www\teras360\dashboard-k3\modules\training\`) |
-| **Tema & Design System** | Unified TERAS360 Enterprise Workspace (Selaras dengan Risk Register, Hazard, Permit to Work & Environment — Light & Dark Mode) |
-| **Standar Acuan** | ISO 45001:2018 (Kl. 7.2 Competence), PP No. 50/2012 (SMK3), Kepmen ESDM 1827 K/30/MEM/2018 (SMKP Minerba), Permenaker K3 Konstruksi/TKPK/K3 Ruang Terbatas/PAA, CSMS SKK Migas & Klien Smelter/Mining |
+| **Modul Target** | `http://k3.localhost/modules/training/` (`C:\laragon\www\teras360\dashboard-k3\modules\training\`) |
+| **Referensi Desain ID Card** | `http://hris.localhost/pages/personalia/index.php` (Modal Cetak ID Card CR80 Depan & Belakang) |
+| **Referensi Desain Analytics** | `modules/event-notification/index.php` (*Advanced Event Analytics & Domino Root Cause Insights*) |
+| **Status** | Draft untuk Persetujuan User |
 | **Tanggal** | 2 Desember 2026 |
 
 ---
 
-## 1. Visi Produk & Konteks Industri
+## 1. Ringkasan Permintaan & Tujuan Upgrade
 
-Pada proyek **Migas, Smelter, Pertambangan (Mining), dan Konstruksi Berat** (seperti *Refractory & Smelter Maintenance Amman Mineral*, *Freeport Manyar*, *Pertamina RDMP Balikpapan*, dan *Inalum*), data training **bukan sekadar arsip tabel pasif**. Data kompetensi dan sertifikasi adalah **kontrol keselamatan kritis (*Critical Administrative Control*)** yang menentukan:
-- Apakah seorang pekerja **boleh masuk ke area site** (*Site Access / Mine Permit / SIMPER / KIMPER*).
-- Apakah seorang pekerja **boleh bekerja pada pekerjaan berisiko tinggi** (*Working at Height, Confined Space, Hot Work, Lifting, LOTO/Isolation, Electrical*).
-- Apakah perusahaan **lolos audit klien & regulator** (*CSMS, SMKP Minerba, SMK3, Disnaker/Kemnaker, Migas*).
+Upgrade v6.0 ini menyempurnakan 4 pilar strategis agar modul **Training & Competency Management** benar-benar siap operasional di lapangan proyek **Migas, Smelter, Mining, dan Konstruksi**:
 
-Revamp ini mengubah modul Training Management dari halaman hub lama yang terpecah-pecah (dan memiliki bug SQL/RBAC/FK/N+1) menjadi **Sistem Manajemen Kompetensi & Pelatihan K3 Terintegrasi** yang langsung terhubung dengan operasional lapangan di TERAS360.
+1. **Project-Based Isolation (Berbasis Proyek Masing-Masing):**
+   - **Master Catalog (`trainings`)**, **Competency Matrix (`training_matrix`)**, dan **TNA & Schedule (`training_schedules`)** kini **terpisah per proyek (`id_proyek`)** — karena setiap klien/proyek (misal *Amman Mineral Smelter*, *Freeport Manyar*, *Pertamina RDMP Balikpapan*, *Inalum Batu Bara*) memiliki regulasi induksi, SIMPER, dan matriks kompetensi yang berbeda.
+2. **Competency License ID Card CR80 (Sisi Depan & Belakang Siap Cetak):**
+   - Bukan sekadar QR/Barcode biasa, melainkan **Kartu ID & Lisensi Kerja Berisiko Tinggi (CR80 — 85.6mm × 54mm)** yang mengacu pada standar desain ID Card di HRIS Personalia:
+     - **Sisi Depan (Front — High-Risk Job License):** Foto pekerja dari HRIS + Identitas + daftar **High-Risk Job Authorization** di samping foto (misal: *Working at Height — EXPIRED / VALID*, *CSE — EXPIRED / VALID*, *Hot Work*, *Lifting/SIO*, *LOTO*, *SIMPER*).
+     - **Sisi Belakang (Back — Training Record & Verification QR/Barcode):** Daftar seluruh training yang sudah diikuti pekerja + **QR Code & Barcode verifikasi** yang langsung terhubung ke halaman verifikasi lapangan & `?tab=records`.
+3. **Peningkatan Tab Records (`?tab=records`) & Verifikasi Scan QR/Barcode:**
+   - Saat QR/Barcode di kartu di-scan di lapangan (ketika ada temuan/pertanyaan audit *"Pekerja ini sudah training WAH/CSE belum?"*), halaman langsung menampilkan **Profil Verifikasi Pekerja + Status High-Risk Job + Riwayat Training & Bukti Sertifikat** secara instan (baik via `?tab=records&emp={id}` maupun halaman verifikasi cepat).
+4. **Advanced Compliance & Readiness Analytics (Interaktif, Responsif, Informatif & Komunikatif):**
+   - Menyematkan **Advanced Training Analytics Panel** di tab `Compliance & Readiness` yang meniru kualitas visual & interaktivitas **Advanced Event Analytics & Domino Root Cause Insights** (Hero bar gelap, toggle `Charts + Tables` / `Tables Only`, 5 Executive Insight Cards, Live Multi-Filter Bar, 4–5 grafik interaktif **Chart.js 4.4**, **Chart Reading Guide**, serta kotak **Actionable Insight Narrative**).
 
 ---
 
-## 2. Bagaimana Data Training Dipakai & Difungsikan Sebagaimana Mestinya (Operational Data Lifecycle)
+## 2. Arsitektur Project-Based (Master Catalog · Matrix · TNA & Schedule)
 
-Agar data training benar-benar **hidup dan berdampak operasional** (bukan sekadar diinput lalu dilupakan), seluruh data pada modul ini difungsikan ke **6 jalur operasional utama**:
+### 2.1. Perubahan Skema Database (Idempotent & Aman untuk Data Existing)
+Seluruh data eksisting (`trainings` 21 baris, `training_matrix` 147 baris) akan tetap aman dan otomatis terpetakan ke proyek default (`id_proyek = 1` — *Refractory Repair and Maintenance Services / Amman Mineral*, atau `0` untuk *Global Corporate Standard*):
 
-```mermaid
-flowchart TD
-    HRIS["HRIS (karyawan_baru)<br/>843+ Karyawan Aktif & Proyek"] -->|Auto-Sync Karyawan & Jabatan| TRN["TRAINING & COMPETENCY HUB<br/>Matrix · Records · Evidence · TNA"]
-    LMS["E-Learning LMS<br/>(terasmyi_e_learning)"] -->|Auto-Sync Kelulusan Online| TRN
+| Tabel | Perubahan Kolom & Index | Perilaku Operasional |
+| :--- | :--- | :--- |
+| **`trainings`** | Tambah `id_proyek INT NOT NULL DEFAULT 0` (`0` = Global Corporate Standard, `> 0` = Spesifik Proyek). Hapus unique tunggal `training_name` jika perlu, ganti unique `(id_proyek, training_name)`. | Saat proyek dipilih (misal *RDMP Balikpapan*), Master Catalog menampilkan **program khusus proyek tersebut + opsi Global Corporate Standard**. Admin proyek dapat menambah/mengedit program khusus proyeknya tanpa mengganggu proyek lain. |
+| **`training_matrix`** | Tambah `id_proyek INT NOT NULL DEFAULT 1`. Index `(id_proyek, position, training_name)`. | **Setiap proyek memiliki Competency Matrix sendiri.** Tersedia tombol **"Copy Matrix dari Proyek Lain"** agar HSE dapat menduplikasi template matrix antar proyek dalam 1 klik. |
+| **`training_schedules`** | Sudah memiliki `id_proyek INT`. Wajib terisi sesuai proyek aktif. | **TNA Gap** dihitung khusus dari karyawan + Competency Matrix proyek aktif; jadwal kelas & peserta otomatis terisolasi per proyek. |
 
-    TRN -->|"1. Competency Gate (Validasi Wajib)"| PTW["Permit to Work (PTW) & CoW<br/>Blokir/Warning jika sertifikat WAH/CSE/LOTO/SIO Expired"]
-    TRN -->|"2. Site Readiness & QR Passport"| PASS["Digital Competency Pass (QR)<br/>Scan lapangan oleh HSE/Client: Validasi SIMPER, Induction & Lisensi"]
-    TRN -->|"3. Proactive Renewal Radar"| ACT["My Open Actions & Notifikasi WA/Email<br/>Auto-Alert H-60, H-30, H-7 & Expired ke HSE, SPV & Pekerja"]
-    TRN -->|"4. Gap-Driven Planning"| TNA["Training Needs Analysis (TNA) & Jadwal<br/>Gap Matrix otomatis jadi daftar peserta & rencana kelas PJK3/Internal"]
-    TRN -->|"5. Leading Indicator & Audit"| KPI["Dashboard K3 KPI & Audit CSMS<br/>Training Man-Hours, % Compliance per Site, Paket Evidence PDF/Excel"]
+### 2.2. Pengalaman Pemilihan Proyek (Project Selector)
+- **User Proyek (Site Manager, HSE Supervisor, Safetyman, HSE Officer):** Otomatis terkunci ke `$_SESSION['id_proyek']` sehingga hanya melihat & mengelola Master Catalog, Matrix, TNA, dan Karyawan proyeknya sendiri.
+- **Superadmin / HSE Corporate Manager:** Dapat memilih proyek spesifik melalui **Project Selector Bar** di bagian atas workspace (atau memilih `All Projects` pada mode Compliance Overview untuk melihat perbandingan lintas site, sementara saat mengedit Matrix / Master Catalog memilih proyek target).
+
+---
+
+## 3. Desain Kartu ID & Lisensi Kompetensi CR80 (Depan & Belakang)
+
+Mengacu langsung pada modal **Cetak ID Card CR80** di `hris/pages/personalia/index.php` (`85.6mm × 54mm`), namun dirancang khusus untuk **HSE Competency & High-Risk Job License**:
+
+### 3.1. Tata Letak Sisi Depan (Front — High-Risk Job License Card)
+Format **CR80 Landscape (`85.6mm × 54mm`)** agar **Foto Pekerja** dan kolom **High-Risk Job** tampil lega, jelas terbaca dari jarak dekat di lapangan, dan profesional:
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ [LOGO] PT. TERAS TEKNIK PERDANA · HSE COMPETENCY LICENSE   [READY/HOLD] │
+├──────────────────────────┬──────────────────────────────────────────────┤
+│                          │  HIGH RISK JOB AUTHORIZATION                 │
+│     ┌──────────────┐     │  ● Working at Height (WAH)  [EXPIRED]        │
+│     │ FOTO PEKERJA │     │  ● Confined Space (CSE)     [EXPIRED]        │
+│     │  (dari HRIS) │     │  ● Hot Work & Fire Watch    [VALID 05/27]    │
+│     └──────────────┘     │  ● Lifting / Rigging (SIO)  [VALID 08/27]    │
+│  AHMAD FAUZI             │  ● Energy Isolation (LOTO)  [VALID 03/27]    │
+│  Refractory Supervisor   │  ● SIMPER / Equipment       [NOT AUTH]       │
+│  TTP-30101 · Amman Site  │                                              │
+└──────────────────────────┴──────────────────────────────────────────────┘
 ```
 
-### Rincian Fungsi Operasional Data:
-1. **Competency Gate di Permit to Work (PTW):**
-   - Ketika Supervisor/HSE membuat **Permit to Work** (misal *Working at Height*, *Confined Space*, *Hot Work*, *Lifting/Crane*, *Isolation/LOTO*), sistem memeriksa data `employee_trainings` pelaksana & pengawas.
-   - Jika sertifikat/lisensi wajib **Expired** atau **Belum Dimiliki**, sistem menampilkan status **BLOCKED / WARNING** pada PTW sehingga pekerjaan berisiko tinggi tidak bisa dieksekusi oleh personel yang tidak kompeten.
-2. **Workforce Site Readiness & Digital Competency Passport (QR Code):**
-   - Setiap karyawan memiliki status kesiapan mobilisasi: **`READY TO WORK`**, **`CONDITIONAL (Expiring ≤ 30d)`**, atau **`HOLD / NOT CLEARED`**.
-   - Dilengkapi **Digital Competency Card (QR Code)** yang dapat di-scan di *gate* smelter/mining/migas oleh HSE atau Client Representative untuk memverifikasi keaslian Induksi, SIMPER/KIMPER, SIO Kemnaker/BNSP, dan masa berlakunya secara *real-time*.
-3. **Proactive Renewal Radar → My Open Actions & WA/Email:**
-   - Sertifikat & lisensi (SIO, AK3U, TKPK, First Aider, SIMPER, Induction Tahunan) dipantau otomatis dengan 4 zona:
-     - **Valid** (> 60 hari)
-     - **Plan Renewal** (31–60 hari) — masuk daftar perencanaan TNA
-     - **Critical Expiring** (≤ 30 hari) — otomatis masuk **My Open Actions** HSE & Supervisor + notifikasi pengingat
-     - **Expired** (< hari ini) — status merah, otomatis menandai karyawan perlu *re-certification*
-4. **Gap-Driven TNA (Training Needs Analysis) & Penjadwalan Kelas:**
-   - Sistem membandingkan `Competency Matrix` (kebutuhan jabatan) vs `employee_trainings` (yang sudah dimiliki & masih valid).
-   - Selisihnya otomatis membentuk **Daftar Gap TNA** (misal: *"14 Bricklayer belum memiliki Working at Height"*, *"6 Operator SIMPER expired bulan depan"*). Dari gap tersebut, HSE cukup klik **Buat Jadwal Pelatihan** → peserta otomatis terisi → setelah kelas selesai, klik **Complete & Terbitkan Record (Bulk)** tanpa input ulang satu per satu.
-5. **Evidence & Audit Readiness (CSMS Migas / SMKP / SMK3 / Client):**
-   - Setiap record training mendukung unggah bukti digital (**Scan Sertifikat PDF/JPG**, Nomor Sertifikat, Nomor Lisensi/SIO, Lembaga Penerbit: *Internal TTP / Client Amman-Freeport-Pertamina / PJK3 Kemnaker / BNSP / Migas Cepu*).
-   - Export 1 klik ke **Official Excel (.xls)** dengan kop resmi PT. Teras Teknik Perdana + logo ISO, **CSV**, dan **Save to PDF Landscape** siap serah terima audit klien.
-6. **Leading Indicator KPI Dashboard K3:**
-   - Total **Training Man-Hours** (durasi jam pelatihan × jumlah peserta) dan **% Training Compliance per Proyek** langsung tersedia sebagai metrik *Leading Indicator* di Dashboard K3.
+- **Foto Pekerja:** Otomatis mengambil foto profil asli dari HRIS (`terasmyi_hris.karyawan_baru.photo_url` melalui `TerasSSO::resolveHrisPhotoUrl`), dengan fallback avatar inisial jika foto belum diunggah.
+- **Status High-Risk Job (Live dari `employee_trainings`):**
+  - **Hijau (`VALID`):** Memiliki sertifikat/lisensi aktif (> 30 hari) + bulan/tahun expiry.
+  - **Kuning (`EXPIRING`):** Berlaku ≤ 30 hari (perlu renewal segera).
+  - **Merah (`EXPIRED`):** Sudah lewat masa berlaku (tidak boleh melakukan pekerjaan tersebut).
+  - **Abu-abu (`NOT AUTH` / `N/A`):** Belum memiliki sertifikat/otorisasi pekerjaan tersebut.
+
+### 3.2. Tata Letak Sisi Belakang (Back — Completed Trainings & Field Verification QR/Barcode)
+Dirancang agar bisa **langsung dicetak di sisi belakang ID Badge** pekerja:
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ RIWAYAT TRAINING & SERTIFIKASI TERCATAT        │  SCAN VERIFIKASI LIVE  │
+├────────────────────────────────────────────────┤  ┌──────────────────┐  │
+│ ✓ Site Safety Induction      (Exp: 10 Apr 27)  │  │   [ QR CODE ]    │  │
+│ ✓ Working at Height (TKPK)   (Exp: 15 Aug 27)  │  │                  │  │
+│ ✓ Confined Space Entry       (Exp: 01 Sep 27)  │  └──────────────────┘  │
+│ ✓ LOTO & Energy Isolation    (Exp: 20 Mar 27)  │   ||||||||||||||||||   │
+│ ✓ Hot Work & Fire Watch      (Exp: 05 May 27)  │      TTP-30101         │
+│ ✓ OJT Manual Handling        (Valid)           │                        │
+│ (+N lainnya — Scan QR untuk daftar lengkap)    │  Scan jika ada temuan  │
+├────────────────────────────────────────────────┴────────────────────────┤
+│ Gol. Darah: O  |  MCU: Valid s/d Des 26  |  TERAS360 HSE Verification   │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Print-Ready CR80:** Modal preview menampilkan sisi Depan & Belakang berdampingan + tombol **Cetak ID Badge (CR80)** dengan CSS `@media print` khusus yang hanya mencetak kedua sisi kartu secara presisi (mengaktifkan *Background Graphics*).
+- **Fungsi Scan QR / Barcode Verifikasi Lapangan:**
+  - QR Code mengarah ke `http://k3.localhost/modules/training/verify_card.php?emp={id_karyawan}` (dan juga tombol **"Lihat di Tab Records"** → `?tab=records&emp={id_karyawan}`).
+  - Jika ada pertanyaan atau temuan di lapangan (*"Apakah pekerja ini sudah ikut training Confined Space?"*), HSE/Client/Pengawas cukup scan QR di belakang ID card → langsung tampil status **CLEARED / HOLD**, daftar High-Risk Job, seluruh riwayat sertifikat + nomor SIO/SIMPER + tombol buka scan PDF bukti sertifikat!
 
 ---
 
-## 3. Audit Teknis Bug yang Harus Diperbaiki (Existing Codebase)
+## 4. Peningkatan Tab Records (`?tab=records`)
 
-| # | Bug Kritis | Lokasi | Solusi |
-| :-: | :--- | :--- | :--- |
-| **1** | **Fatal SQL Injection `$proyek_filter`** | `tambah.php:54,83,90`, `matrix.php:100`, `manage_trainings.php:37`, `api/save_record.php:43`, `api/save_training.php:41` | Hapus `$proyek_filter` dari query `trainings`, `training_matrix`, `employee_trainings` (tidak punya kolom `id_proyek`). Filter proyek hanya diterapkan pada `terasmyi_hris.karyawan_baru`. |
-| **2** | **Typo Role RBAC** | `index.php`, `compliance.php`, `matrix.php`, `manage_trainings.php`, `tambah.php`, `edit.php` | Perbaiki `'HSE Coorporate Manager'` → `'HSE Corporate Manager'` dan sentralisasi fungsi `trainingPermissions($role)`. |
-| **3** | **FK Constraint & 799 Karyawan Unsynced** | `sync_employees.php:81,85`, `api/save_record.php:57`, `edit.php:57` | Perbaiki kolom `nama_lengkap`/`id_karyawan` di `sync_employees.php`, tambahkan prefix `'TTP-'` di `api/save_record.php`, dan tambahkan auto-sync `ensureEmployeeExists()` saat menyimpan/membuka detail karyawan HRIS. |
-| **4** | **N+1 Query (843+ Query per Load)** | `compliance.php` & `TrainingCompliance.class.php` | Ganti loop query per karyawan menjadi **2 batched query** (`SELECT karyawan` + `SELECT employee_trainings WHERE employee_id IN (...)`). |
-| **5** | **Duplikasi Class & Tema Tidak Seragam** | `compliance.php` (78 KB), `index.php`, `_extra_css.php` | Jadikan `TrainingCompliance.class.php` satu-satunya engine; seragamkan seluruh UI dengan tema TERAS360 Dashboard K3 (Light & Dark Mode). |
-
----
-
-## 4. Arsitektur UI/UX — 6-Tab Unified Enterprise Workspace
-
-Seluruh modul disatukan dalam `/modules/training/` dengan gaya visual yang identik dengan **Risk Register**, **Hazard**, dan **Environment** (`.cow-tabs`, `.cow-kpi-grid`, `.hz-card`, tombol primary `#0f172a`, wrench menu `⚙`, full Dark Mode support):
-
-### 4.1. KPI Strip (6 Kartu Interaktif)
-1. **Active Workforce** (Total pekerja aktif per scope proyek + status sinkron HRIS)
-2. **Overall Compliance** (`%` kepatuhan rata-rata terhadap Competency Matrix)
-3. **Site-Ready Personnel** (Jumlah & `%` pekerja berstatus `READY TO WORK`)
-4. **Expiring Soon (≤ 30d)** (Sertifikat & Lisensi SIO/SIMPER yang segera habis)
-5. **Expired / Hold** (Sertifikat kedaluwarsa yang memblokir PTW / akses)
-6. **Training Man-Hours (YTD)** (Total jam pelatihan untuk Leading Indicator KPI)
-
-### 4.2. Enam Tab Utama Workspace
-| Tab | Nama | Fungsi Utama |
-| :-: | :--- | :--- |
-| **1** | **Compliance & Readiness** | Tabel kepatuhan per karyawan (Nama, Proyek/Sektor, Jabatan, Progress Bar `X/Y`, Gap Wajib, Status Mobilisasi `READY / CONDITIONAL / HOLD`, tombol **Digital Pass QR** & **Edit**). |
-| **2** | **Records & Expiry Radar** | Daftar seluruh sertifikat & lisensi (`Valid`, `Plan 60d`, `Expiring 30d`, `Expired`), preview scan bukti sertifikat, tombol **+ Add / Bulk Record**, filter kategori & lembaga penerbit (PJK3/BNSP/Client/Internal). |
-| **3** | **TNA & Training Schedule** | Otomatis menampilkan **Gap TNA** dari Matrix (program apa yang paling banyak kurang + daftar kandidat peserta) & **Jadwal Kelas Training** (Planned / Ongoing / Completed) dengan tombol *Complete & Bulk Issue Certificates*. |
-| **4** | **Competency Matrix** | Matriks interaktif Jabatan × Program Training (sticky header & column), dikelompokkan berdasarkan klasifikasi industri: *Mandatory Induction*, *High-Risk Safety*, *Statutory / PJK3 / BNSP*, *Equipment / SIMPER / SIO*, *OJT*. |
-| **5** | **PTW Competency Gate** | Simulator & verifikator kelayakan tim kerja: pilih jenis pekerjaan berisiko tinggi (*Working at Height, Confined Space, Hot Work, Lifting, LOTO, Electrical*) + pilih pekerja → sistem langsung memvalidasi **PASS / HOLD** beserta syarat sertifikat yang kurang. |
-| **6** | **Master Catalog** | CRUD jenis training, kode, kategori, sektor relevan (`Migas`, `Smelter`, `Mining`, `Konstruksi`), masa berlaku (bulan), durasi jam (`duration_hours`), wajib lisensi (`requires_license` + `license_type`), dan penerbit standar. |
+Menyempurnakan tampilan `http://k3.localhost/modules/training/?tab=records` agar selaras dengan kartu verifikasi:
+1. **Filter Karyawan Cepat (`?tab=records&emp={id}`):**
+   - Jika dibuka dengan parameter `emp` (misal dari hasil scan QR atau klik dari Compliance), muncul **Employee Competency Summary Banner** di atas tabel berisi: Foto pekerja, Nama & Jabatan, Proyek, chip status **High-Risk Job**, tombol **Cetak License ID Card (CR80)**, dan tombol **Reset Filter Semua Karyawan**.
+2. **Peningkatan Tabel Records:**
+   - Menambahkan **Foto/Avatar mini pekerja**, tombol cepat **ID Card CR80** langsung di baris record, badge **High-Risk Tag** (`WAH`, `CSE`, `HW`, `LIFT`, `LOTO`), indikator sisa hari (`Valid 180d` / `Expiring 14d` / `Expired 5d`), dan preview bukti sertifikat PDF/JPG.
+   - Tambahan filter cepat **High-Risk Job Only** & **License/SIO Only**.
 
 ---
 
-## 5. Ekstensi Skema Database (Backward-Compatible / Idempotent)
+## 5. Advanced Compliance & Readiness Analytics (Referensi: Advanced Event Analytics & Domino Root Cause Insights)
 
-Tetap mempertahankan 100% data existing (`employees` 44+ rows, `trainings` 21 rows, `training_matrix` 147 rows, `employee_trainings` 755 rows) dengan penambahan kolom & tabel secara idempotent (`ADD COLUMN IF NOT EXISTS` / `CREATE TABLE IF NOT EXISTS`):
+Pada tab **`Compliance & Readiness`**, tampilan diperkaya menjadi **Interactive Executive Intelligence Dashboard** dengan pola desain yang identik dengan `modules/event-notification/index.php`:
 
-1. **Tabel `trainings` (penambahan kolom opsional):**
-   - `industry_sector VARCHAR(100) DEFAULT 'All'` (`Migas, Smelter, Mining, Konstruksi` atau `All`)
-   - `provider_type VARCHAR(60) DEFAULT 'Internal'` (`Internal`, `Client`, `PJK3 / Kemnaker`, `BNSP`, `Migas Cepu`)
-   - `duration_hours DECIMAL(5,1) DEFAULT 4.0` (untuk kalkulasi Training Man-Hours)
-   - `ptw_work_type VARCHAR(80) NULL` (mapping otomatis ke tipe PTW: `WAH`, `CSE`, `HW`, `LIFT`, `LOTO`, `ELEC`)
-2. **Tabel `employee_trainings` (penambahan kolom opsional):**
-   - `provider_name VARCHAR(150) NULL` (Lembaga penerbit / Trainer)
-   - `evidence_file VARCHAR(255) NULL` (Path upload scan sertifikat PDF/JPG)
-   - `duration_hours DECIMAL(5,1) NULL` (Jam pelatihan aktual)
-   - `verification_status ENUM('Verified','Pending','Rejected') DEFAULT 'Verified'`
-3. **Tabel Baru `training_schedules` & `training_schedule_participants`:**
-   - Menyimpan rencana/jadwal kelas dari hasil TNA (Judul, Jenis Training, Proyek, Tanggal, Trainer/Vendor PJK3, Lokasi, Kuota, Status `Planned / Ongoing / Completed`) dan daftar peserta hadir yang bisa dikonversi 1-klik menjadi `employee_trainings`.
+### 5.1. Struktur Panel Advanced Analytics
+- **Toggle Mode di Toolbar:** Tombol **`Advanced Analytics`** (default **ON** pada tab Compliance, bisa di-collapse jika user hanya ingin fokus pada tabel) + segmented switch **`Charts + Tables`** | **`Tables Only`**.
+- **Executive Hero Bar (`.adv-hero-bar`):**
+  - Judul: **`Advanced Training Compliance & Workforce Readiness Insights`**
+  - Subjudul: *TERAS360 HSE · Competency Intelligence (ISO 45001 · SMKP Minerba · SMK3 · CSMS)*
+  - Tombol **`Chart Reading Guide`** (modal panduan membaca grafik untuk manajemen & auditor klien).
+- **Actionable Insight Narrative Strip (Komunikatif):**
+  - Secara otomatis merangkum temuan kunci dalam bahasa yang jelas & komunikatif sesuai filter aktif, misalnya:
+    > **Key Readiness Insight:** Dari **843 pekerja aktif**, **77%** memenuhi standar kompetensi (**651 Ready**, **192 Hold**). Gap terbesar saat ini adalah **Amman SHES Induction (190 pekerja)** dan **Working at Height (42 pekerja)**. Segera jadwalkan batch pelatihan di tab *TNA & Schedule*.
+- **Live Interactive Multi-Filter Bar (`.adv-filter-bar`):**
+  - Filter simultan tanpa reload: `Site / Proyek`, `Jabatan / Posisi`, `Readiness Status`, `High-Risk Job (WAH/CSE/HW/LIFT/LOTO)` + tombol **Reset Filters** — setiap perubahan langsung memperbarui **KPI Cards, seluruh Grafik Chart.js, Insight Narrative, dan Tabel Karyawan sekaligus!**
 
----
-
-## 6. Trial Web Interaktif (Live Prototype)
-
-Untuk memudahkan review alur kerja, tampilan, dan pemanfaatan data secara langsung sebelum implementasi ke database produksi, telah disiapkan **Trial Web Interaktif** di:
-
-- **URL Lokal:** [`http://k3.localhost/modules/training/trial.html`](http://k3.localhost/modules/training/trial.html)
-- **File:** `C:\laragon\www\teras360\dashboard-k3\modules\training\trial.html`
-
-Fitur yang sudah bisa langsung dicoba di Trial Web:
-- Tema **TERAS360 Dashboard K3** lengkap dengan tombol **Dark Mode / Light Mode**.
-- Filter **Sektor & Site Proyek** (*Smelter Amman Mineral*, *Freeport Manyar*, *Pertamina RDMP Balikpapan*, *Inalum Batu Bara*).
-- Seluruh **6 Tab Interaktif** (Compliance & Readiness, Records & Expiry Radar, TNA & Schedule, Competency Matrix, PTW Competency Gate Simulator, Master Catalog).
-- **Modal Digital Competency Passport (QR Card)** yang bisa diklik dari tiap karyawan.
-- **Modal Bulk Record Training** (input banyak karyawan sekaligus + auto-hitung expiry).
-- **PTW Competency Gate Live Check** (simulasi validasi pekerja sebelum izin kerja diterbitkan).
+### 5.2. Empat Panel Visualisasi Interaktif (Chart.js 4.4.1)
+1. **Panel 1 (Full-Width Split — seperti TRIFR/LTIFR Panel):**
+   - **Kiri:** *Compliance & Readiness Distribution by Site / Project* (Stacked Bar: `Ready` hijau, `Conditional` kuning, `Hold` merah — klik bar proyek langsung memfilter tabel!).
+   - **Kanan:** *High-Risk Job Authorization Breakdown* (Grouped Horizontal Bar untuk `WAH`, `CSE`, `Hot Work`, `Lifting/SIO`, `LOTO`, `SIMPER` menunjukkan jumlah pekerja `Authorized/Valid` vs `Expiring/Expired` vs `Not Authorized`).
+2. **Panel 2 (Grid 2 Kolom):**
+   - **Kiri:** *Top 10 Competency Gaps / TNA Bottlenecks* (Horizontal Bar Pareto — mengurutkan program training dengan kekurangan peserta terbanyak, dilengkapi mini-table).
+   - **Kanan:** *Certificate & License Expiry Forecast (6 Bulan Ke Depan + Expired)* (Bar/Line Chart — memproyeksikan gelombang kadaluarsa sertifikat per bulan agar HSE bisa merencanakan jadwal & anggaran PJK3 lebih awal).
+3. **Panel 3 (Compliance by Position / Jabatan):**
+   - Ringkasan kepatuhan per jabatan (`Refractory Supervisor`, `Bricklayer Specialist`, `HSE Personnels`, dll.) dengan progress bar interaktif yang bisa diklik untuk langsung memfilter daftar pekerja di bawahnya.
 
 ---
 
-## 7. Tahapan Implementasi Setelah Persetujuan
+## 6. Rencana File yang Akan Diperbarui / Dibuat
 
-1. **Fase 1 (Core & Bugfix):** Refactor `TrainingCompliance.class.php` (anti N+1, auto-sync HRIS, fix `$proyek_filter` & RBAC, auto-migration kolom baru).
-2. **Fase 2 (Unified UI Workspace):** Implementasi `index.php` 6-tab + `edit.php` + `export_pdf.php` (Landscape) + update `includes/sidebar.php`.
-3. **Fase 3 (Operational Integration):** Koneksi ke **PTW Competency Gate** (`modules/permit/`), **My Open Actions** (`modules/kpi/my_actions.php` untuk expiry ≤ 30 hari), dan **KPI Leading Indicator** (`Training Man-Hours`).
-4. **Fase 4 (Verification):** Uji sintaks `php -l`, uji query DB untuk Superadmin & user proyek, uji bulk save & upload evidence, serta uji export Excel/CSV/PDF.
+| File | Perubahan |
+| :--- | :--- |
+| **`modules/training/includes/TrainingCompliance.class.php`** | Tambah migrasi `id_proyek` di `trainings` & `training_matrix`, fungsi `cloneProjectMatrix()`, resolver foto HRIS (`photo_url` + `golongan_darah` + `mcu_expired_date`), kalkulator status **High-Risk Job per Karyawan** (`WAH`, `CSE`, `HW`, `LIFT`, `LOTO`, `SIMPER`), dan agregator data untuk 4 chart Advanced Analytics. |
+| **`modules/training/index.php`** | (1) Project-scoped Master Catalog, Competency Matrix (+ tombol *Copy Matrix dari Proyek Lain*), dan TNA & Schedule; (2) Sematkan **Advanced Training Compliance & Readiness Insights** (Chart.js 4.4, toggle `Charts+Tables`/`Tables Only`, Chart Reading Guide, Narrative Insights, Live Multi-Filter); (3) Ganti modal QR lama dengan **Modal Pratinjau & Cetak License ID Card CR80 (Depan & Belakang)**; (4) Upgrade `?tab=records` dengan Employee Verification Banner (`?emp=`) + filter High-Risk + tombol ID Card CR80. |
+| **`modules/training/verify_card.php`** *(Baru)* | Halaman verifikasi cepat hasil scan QR/Barcode di lapangan (mobile-friendly, tampilkan Foto + Status `CLEARED/HOLD` + High-Risk Job + seluruh sertifikat & link PDF bukti). |
+| **`modules/training/api/action.php`** | Dukung `id_proyek` pada `save_matrix`, `add_position`, `delete_position`, `save_master_training`, `clone_matrix` (duplikasi matrix antar proyek). |
+
+---
+
+## 7. Kriteria Penerimaan (Acceptance Criteria)
+
+- [ ] Setiap proyek dapat memiliki **Master Catalog**, **Competency Matrix**, dan **TNA & Schedule** masing-masing secara independen (ditambah fitur *Copy Matrix dari Proyek Lain*).
+- [ ] Klik tombol **License ID Card** (dari `Compliance & Readiness` maupun `Records`) menampilkan kartu **CR80 Depan & Belakang** dengan **Foto pekerja HRIS**, daftar **High-Risk Job (Valid/Expiring/Expired/Not Auth)** di samping foto, daftar **Training yang sudah diikuti** di sisi belakang, **QR Code + Barcode**, dan bisa langsung di-**Print** presisi CR80.
+- [ ] Scan QR Code membuka halaman verifikasi lapangan (`verify_card.php` / `?tab=records&emp=...`) yang langsung menjawab status training pekerja secara real-time.
+- [ ] Tab `Compliance & Readiness` menampilkan **Advanced Training Analytics** (Chart.js 4.4, `Charts + Tables` / `Tables Only`, *Chart Reading Guide*, *Narrative Insights*, dan live cross-filtering) yang responsif di Light & Dark Mode.
