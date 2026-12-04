@@ -1,0 +1,228 @@
+# Product Requirements Document (PRD): TERAS AI Agent — HSE Intelligent Copilot
+
+**Produk:** Dashboard K3 TERAS360 (`k3.teras360.my.id`) — PT. Teras Teknik Perdana  
+**Nama Fitur:** TERAS AI Agent (HSE Intelligent Copilot)  
+**Status:** Draft PRD v1.1 *(Revisi Dual-Mode: Gemini Pro Web Bridge + Gemini Developer API)*  
+**Target Infrastruktur:** PHP 8.3 + MySQLi (cPanel Shared Hosting Ready), Google Gemini Pro Web / Custom Gem & Google Gemini API (`Gemini 2.5 Pro` & `Gemini 2.5 Flash`)
+
+---
+
+## 1. Ringkasan Eksekutif & Visi Produk
+
+### 1.1 Latar Belakang & Masalah
+Saat ini Dashboard K3 **TERAS360** (`k3.teras360.my.id`) telah mengintegrasikan banyak modul operasional K3L secara live: **Hazard Reporting**, **Inspection Management**, **KPI & Evaluation**, **Incident Management**, **Control of Work (CoW)**, **HSE Engagement**, **Environment Management**, dan **Training Management**.
+
+Meski data sudah tercatat rapi secara real-time, tim HSE di lapangan maupun manajemen masih menghadapi beban kerja manual:
+1. **Penyusunan Laporan Berkala Menyita Waktu:** Rekapitulasi laporan mingguan, bulanan, dan *Management Review* memerlukan penggabungan angka lintas modul, penulisan narasi eksekutif, serta perumusan rekomendasi secara manual.
+2. **Eksplorasi Data & Anomali Lintas Modul Lambat:** Untuk menjawab pertanyaan cepat saat rapat (mis. *"Area mana dengan Hazard Risk High terbanyak bulan ini dan tindakan apa yang overdue?"*), user harus membuka beberapa halaman terpisah.
+3. **Beban Administrasi Lapangan:** Mengisi detail klasifikasi hazard dari foto lapangan, menyusun *Safety Moment*, notulen *Toolbox Talk*, atau analisis akar masalah (*5-Why*) masih diketik manual dari nol.
+
+### 1.2 Visi & Konsep Inti (Agentic AI vs Chatbot Biasa)
+**TERAS AI Agent** bukan sekadar chatbot teks umum yang menjawab tanpa konteks data perusahaan. TERAS AI Agent dirancang agar:
+- **Seluruh angka laporan 100% bersumber dari database live TERAS360 (*grounded in live data*)**, bukan karangan AI.
+- **Fleksibel (Dual-Mode):** Dapat langsung dipakai **hari ini juga dengan biaya Rp 0 tambahan** menggunakan akun **Gemini Pro yang sudah Bapak langgani** (*Mode 1: Gemini Pro Subscription Bridge*), sekaligus **siap di-upgrade kapan saja** ke **Embedded Full Agent otomatis** di dalam dashboard menggunakan **Google Gemini API** (*Mode 2*).
+- **Human-in-the-Loop:** Untuk aksi tulis (buat laporan hazard/inspeksi) atau kirim pesan, AI hanya menyiapkan draf untuk ditinjau dan disetujui manusia.
+
+---
+
+## 2. Klarifikasi Teknis: Langganan Gemini Pro Web vs Gemini API & Strategi Dual-Mode
+
+Pertanyaan kunci: *"Apakah TERAS AI Agent bisa menggunakan langganan Gemini Pro yang sudah ada?"*
+
+> [!IMPORTANT]
+> **Fakta Teknis Resmi Google:**
+> 1. **Langganan Google AI Pro / Gemini Advanced (Google One)** hanya berlaku untuk penggunaan interaktif di antarmuka **`gemini.google.com`**, aplikasi mobile Gemini, dan Google Workspace. Langganan ini **tidak menyertakan API Key** untuk dipanggil langsung dari kode server web (`k3.teras360.my.id` via PHP cURL).
+> 2. **Membajak sesi/cookie `gemini.google.com`** dari backend server **dilarang** karena melanggar *Terms of Service* Google, sering terhenti oleh CAPTCHA/re-login, dan berisiko pemblokiran akun.
+> 3. **Google Gemini API** (untuk memanggil Gemini secara otomatis di balik layar dashboard) dikelola terpisah melalui **Google AI Studio (`aistudio.google.com`)** atau **Vertex AI**, dengan opsi **Free Tier (Gratis untuk uji coba)** dan **Pay-as-You-Go (bayar sesuai pemakaian token)**.
+
+### 2.1 Perbandingan Opsi & Solusi Dual-Mode TERAS360
+
+Agar Bapak tetap bisa **langsung memanfaatkan langganan Gemini Pro sekarang** tanpa terkendala kebijakan Google, sekaligus punya jalur menuju otomasi penuh, TERAS AI Agent dirancang dengan **Arsitektur Dual-Mode**:
+
+| Aspek | Mode 1: **Gemini Pro Subscription Bridge** *(Rp 0 Biaya API)* | Mode 2: **Embedded AI Agent** *(Gemini Developer API)* |
+| :--- | :--- | :--- |
+| **Sumber AI** | Akun **Gemini Pro (`gemini.google.com` / Custom Gem)** yang sudah Bapak langgani | **Google Gemini API Key** resmi dari AI Studio (`Gemini 2.5 Flash` & `2.5 Pro`) |
+| **Alur Kerja** | Dashboard merangkai **HSE Data Brief + Prompt Siap Pakai** dari MySQL (bebas PII) → **1-Klik Salin & Buka Gemini Pro / Custom Gem TERAS360** → Paste hasil ke **Report Canvas** → Export PDF Kop Perusahaan | Chat & Generate langsung di dalam **Drawer Topbar (`Alt+A`)** atau Workspace `/modules/ai-agent/` secara otomatis via **Native Function Calling** & **SSE Streaming** tanpa pindah tab |
+| **Biaya API Tambahan** | **Rp 0 / bulan** (memanfaatkan kuota langganan Gemini Pro Bapak) | Gratis di **Free Tier** (uji coba), atau **Pay-as-You-Go** (\$3–\$20/bulan skala tim) |
+| **Kapan Dipakai** | Langsung bisa dipakai di **Fase 1A** oleh Bapak/Admin/Lead penyusun laporan | Aktif otomatis di **Fase 1B** begitu Superadmin memasukkan Gemini API Key di menu Settings |
+| **Keamanan & Privasi** | Data dikirim melalui prompt terkurasi yang sudah disterilkan oleh `PiiRedactor` | Full Enterprise-grade API: data request **tidak dipakai melatih model publik Google** (pada paket berbayar) + *audit trail* token per user |
+| **Kebutuhan Akun User** | User pemakai harus punya akses login Gemini web masing-masing (atau lewat penyusun laporan) | **Semua user K3** cukup login ke `k3.teras360.my.id`, tidak perlu langganan Gemini masing-masing |
+
+---
+
+## 3. Target Pengguna & Hak Akses (Role-Based Scope)
+
+Cakupan data yang diekspor ke **Data Brief (Mode 1)** maupun diakses oleh **Tool Registry (Mode 2)** selalu mengikuti hierarki peran pada `modules/kpi/index.php` dan `includes/auth.php`:
+
+| Peran Pengguna | Cakupan Data (`Scope`) | Hak Akses Mode 1 (Bridge) & Mode 2 (API Agent) | Batasan Keamanan |
+| :--- | :--- | :--- | :--- |
+| **Safetyman / HSE Officer / Staf** | **Self & Site Aktif** (`id_user` + proyek asal) | • Ringkasan KPI personal (`My Hazards`, `My Inspections`, `My Actions`)<br>• Draf Hazard Report dari foto (Mode 2 Vision / Mode 1 upload di Gemini Pro)<br>• Konsultasi regulasi K3 (Permenaker/OSHA/ISO) & draf *Safety Moment* | Tidak bisa menarik rekap individu karyawan lain lintas proyek atau mengubah AI Settings. |
+| **HSE Supervisor / Coordinator** | **Site / Tim di Bawahnya** (`id_proyek` terkait) | • Semua fitur Safetyman<br>• Ringkasan tim Safety & daftar *open/overdue action* di site-nya<br>• Auto-generate **Weekly Site HSE Report** & notulen *HSE Meeting / OJT* | Terbatas pada proyek/site yang menjadi tanggung jawabnya. |
+| **HSE Manager / Deputy / HSE Lead** | **Site / Multi-Site Sesuai Otoritas** | • Semua fitur Supervisor<br>• Auto-generate **Monthly HSE Report & Management Review** (PDF/DOCX)<br>• Analisis anomali risiko tinggi, *Training Compliance*, & ringkasan CoW/PTW | PII karyawan sensitif tetap disensor otomatis sebelum keluar dari server. |
+| **HSE Corporate / Superadmin** | **All Projects (Lintas Proyek / Korporat)** | • Semua kapabilitas di atas lintas seluruh site + Head Office<br>• Manajemen Dual-Mode, API Key terenkripsi, kuota harian per role, & audit log di **AI Settings** | Setiap eksekusi prompt, mode yang dipakai, dan token tercatat di `ai_audit_logs`. |
+
+---
+
+## 4. Ruang Lingkup Fitur & 7 Pilar Kapabilitas
+
+| Pilar | Deskripsi Kapabilitas | Dukungan **Mode 1 (Gemini Pro Bridge)** | Dukungan **Mode 2 (Gemini API Agent)** |
+| :--- | :--- | :--- | :--- |
+| **1. Auto-Generate Laporan HSE** | Laporan Mingguan, Bulanan, *Management Review*, & Ringkasan Audit lengkap dengan eksekutif summary, tabel KPI, tren, dan rekomendasi → Export **PDF Kop PT. Teras Teknik Perdana**, `.docx`, `.xlsx`, atau format WA/Email. | **Penuh** (Sistem siapkan JSON/Markdown Data Brief → Gemini Pro susun narasi → Paste ke **Report Canvas** → Export PDF Kop). | **Penuh & 1-Klik Otomatis** langsung di Report Canvas tanpa pindah tab. |
+| **2. Chat with Live Data & Anomali** | Tanya-jawab bahasa natural (**ID / EN / 中文**) atas data aktual + visualisasi grafik ringkas (Chart.js). | **Parsial** (Melalui sesi chat Custom Gem dengan Data Brief yang di-copy atau diunduh). | **Penuh & Interaktif** (Function Calling otomatis + grafik Chart.js langsung di chat). |
+| **3. Multimodal Vision & Draft Copilot** | Analisis foto lapangan → kategori bahaya, sumber energi, risk rating, Hierarki Pengendalian → draf Hazard Report, *Safety Moment*, *Toolbox Talk*, dan analisis *5-Why / Fishbone*. | **Manual** (Upload foto ke Gemini Pro web, lalu salin draf teksnya). | **Penuh & Auto-Fill Form** (Upload foto langsung di form `/modules/hazard/input` → klik konfirmasi isi form). |
+| **4. Konsultan Regulasi K3** | Referensi Permenaker (P3K 15/2008, APAR 04/1980, Konstruksi 01/1980, Listrik), PP 50/2012 (SMK3), ISO 45001, & OSHA. | **Penuh** (Tertiup di system instruction **Custom Gem TERAS360**). | **Penuh** (Tertanam di system prompt + tool metadata standar K3). |
+| **5. Personal KPI & Action Coach** | Progres KPI personal (`My Hazards`, `My Inspections` termasuk kredit `Team Member`, `My Interactions`, `My Meetings`, `My Open Actions`) & prioritas tindakan *overdue*. | **Tersedia** via tombol *"Generate Brief KPI Saya"*. | **Penuh & Real-Time** lewat pertanyaan cepat di Drawer (`Alt+A`). |
+| **6. Training Compliance & CoW** | Deteksi sertifikat K3 akan kedaluwarsa (`training_employee_matrix`) dan ringkasan izin kerja (`PTW / Risk Register`). | **Tersedia** (Fase 2: sertakan ringkasan compliance pada Data Brief). | **Penuh** via Tool Registry khusus Training & CoW (Fase 2). |
+| **7. Laporan Terjadwal Otomatis** | Kirim ringkasan eksekutif mingguan/bulanan otomatis via `Mailer` & `WhatsAppNotifier`. | Tidak mendukung (butuh eksekusi headless server). | **Penuh** di Fase 3 via Cron Job cPanel + Gemini API. |
+
+---
+
+## 5. Pengalaman Pengguna (UX/UI) — Harmonis dengan `k3.teras360.my.id`
+
+Merujuk pada antarmuka `k3.teras360.my.id` saat ini, **pojok kanan bawah sudah ditempati oleh floating widget `IT Help Desk Broadcast` (`itc-wrap` di `includes/footer.php`)**.
+
+> [!WARNING]
+> **Aturan Tata Letak Penting:** TERAS AI Agent **DILARANG** memasang tombol floating bulat tambahan di pojok kanan bawah agar tidak menumpuk, menutupi, atau membingungkan user terhadap widget `IT Help Desk Broadcast`.
+
+### 3 Titik Akses Antarmuka yang Rapi & Kontekstual
+
+1. **Tombol Topbar `"TERAS AI"` + Slide-Over Right Drawer** *(Akses Cepat dari Halaman Mana Saja)*
+   - Diletakkan di `includes/topbar.php` tepat di sebelah Global Search (`header-search-wrap`) lengkap dengan pintasan keyboard **`Alt + A`** (atau `Ctrl + Shift + A`).
+   - Membuka **Drawer Samping Kanan** (~440px di desktop, layar penuh di mobile PWA) yang beradaptasi dengan Mode aktif:
+     - Saat **Mode 1 aktif:** Menampilkan **Brief Generator Cepat** sesuai halaman yang sedang dibuka, tombol **"Salin Paket Data & Buka Gemini Pro"**, serta kolom **"Tempel Hasil ke Report Canvas"**.
+     - Saat **Mode 2 aktif:** Menampilkan **Live Chat Stream**, saran prompt kontekstual, dan status tool yang dipanggil.
+
+2. **Full Workspace `/modules/ai-agent/`** *(Menu Baru di Sidebar)*
+   - Ditambahkan pada grup menu utama di `includes/sidebar.php` untuk penyusunan laporan mendalam.
+   - Tata letak **3 Panel Minimalis** (seragam dengan desain monokrom/emerald TERAS360):
+     - **Panel Kiri:** Riwayat Sesi (`ai_conversations`) + Arsip Laporan Tersimpan (`ai_generated_reports`) + Panduan Setup **Custom Gem TERAS360** *(khusus Mode 1)*.
+     - **Panel Tengah:** Builder Brief / Live Chat AI + *Prompt Library* K3 (Weekly Report, Monthly Review, Audit Summary, Safety Moment, 5-Why).
+     - **Panel Kanan:** **Report Canvas (Editor & Preview)** untuk meninjau, menyunting teks/tabel laporan, lalu klik **Export PDF (Kop PT. Teras Teknik Perdana)**, **DOCX**, **XLSX**, atau **Salin WA/Email**.
+
+3. **Tombol Kontekstual Inline di Modul Kunci**
+   - Di toolbar `modules/hazard/index.php`, `modules/kpi/my_inspection.php`, dan `modules/kpi/index.php`: tombol **"Susun Ringkasan AI"** yang otomatis mengisi filter proyek & periode aktif ke Drawer.
+   - Di form `modules/hazard/input.php` dan `modules/kpi/input_inspection.php` (Fase 2 / Mode 2): tombol **"Analisis Foto dengan AI"** untuk auto-fill draf formulir.
+
+---
+
+## 6. Arsitektur Teknis Dual-Mode (100% cPanel PHP 8.3 Ready)
+
+Seluruh backend berjalan native di **PHP 8.3 + MySQLi** pada cPanel shared hosting tanpa perlu container Python/Node.js terpisah.
+
+### 6.1 Diagram Alur Dual-Mode
+
+```mermaid
+flowchart LR
+    UI["Browser UI (Topbar Drawer / /modules/ai-agent/ / Inline Form)"] -->|"HTTPS POST + CSRF + RBAC Session"| GW["PHP Gateway (modules/ai-agent/api/)"]
+    GW -->|"Query Read-Only Parameterized + Filter id_proyek"| DB[("MySQL TERAS360 (Hazard, KPI, Inspection, HRIS)")]
+    DB -->|"Agregat Terstruktur"| PII["PII Redaction Layer (Blokir NIK, HP Pribadi, Gaji)"]
+    PII -->|"Mode 1: Zero-Cost Bridge"| M1["HSE Data Brief Builder (Copy Prompt / Download Brief)"]
+    M1 -->|"Buka Tab Baru"| GWEB["Akun Gemini Pro Web / Custom Gem TERAS360"]
+    GWEB -->|"User Paste Hasil"| CANVAS["TERAS360 Report Canvas & Archive"]
+    PII -->|"Mode 2: Embedded API"| SVC["AiAgentService.php (Model Router & SSE Stream)"]
+    SVC -->|"REST v1beta + Function Calling"| GAPI["Google Gemini API (2.5 Flash / 2.5 Pro)"]
+    GAPI -->|"Narasi Akurat + JSON"| CANVAS
+    CANVAS -->|"Render Resmi"| EXP["Export PDF Kop Perusahaan / DOCX / XLSX / Copy WA"]
+```
+
+### 6.2 Strategi Model Routing (Untuk Mode 2 API)
+Arsitektur dirancang **Provider-Agnostic** (interface `LlmProviderInterface`), dengan default `GeminiProvider`:
+- **`gemini-2.5-flash`:** Tanya-jawab cepat, cek KPI personal, ringkasan 1 modul, konsultasi singkat (~1–2 detik, sangat hemat biaya).
+- **`gemini-2.5-pro`:** Penyusunan Laporan Bulanan / Management Review, analisis korelasi lintas modul, *5-Why*, dan *Gemini Vision* foto detail.
+
+### 6.3 Tool Registry (Sumber Data Read-Only — Dipakai Bersama oleh Mode 1 Brief & Mode 2 Function Calling)
+
+AI **tidak pernah** mengeksekusi SQL mentah. Baik Mode 1 (saat membentuk Data Brief) maupun Mode 2 (saat LLM memanggil tool) menggunakan fungsi PHP whitelist yang sama dari `AiToolRegistry.php`:
+
+| Nama Tool (Function) | Sumber Tabel TERAS360 | Parameter Filter | Output & Aturan |
+| :--- | :--- | :--- | :--- |
+| `get_hazard_summary` | `hazard_report`, `hazards`, `hazard_actions` | `date_from`, `date_to`, `id_proyek`, `risk_level` | Total temuan, Open/Closed, closure rate, top lokasi & kategori; `id_proyek` dipaksa sesuai sesi. |
+| `get_inspection_summary` | `kpi_inspections`, `preuse_general_inspections` | `date_from`, `date_to`, `id_proyek`, `type` | Jumlah inspeksi unik, Periodic vs Continuous, status temuan P3K/APAR/5R, non-conformity. |
+| `get_kpi_performance` | `kpi_metrics`, `kpi_inspections`, `kpi_evidence`, `hazard_report` | `periode`, `scope_mode`, `id_proyek` | Memakai `buildKpiInspectionUserSQL()` & `buildKpiEvidenceUserSQL()` agar 1:1 dengan UI KPI & Sidebar. |
+| `get_open_actions` | `hazard_actions` | `status`, `priority`, `limit` | Daftar aksi Open/Overdue sesuai hak akses site/user, tanpa mengekspos kontak pribadi. |
+| `get_incident_manhours` | `insiden`, data jam kerja aman | `tahun`, `bulan`, `id_proyek` | Jumlah insiden per kategori, safe man-hours, TRIR/LTIFR agregat, *zero-accident streak*. |
+| `get_hse_engagement` | `kpi_evidence` (`metric_id` 5, 7, 9), `safety_moment` | `date_from`, `date_to`, `tab` | Rekap Safety Interaction, Toolbox Talk, HSE Meeting, & topik terbanyak. |
+| `get_training_compliance` | `training_employee_matrix`, `training_modules` | `id_proyek`, `days_to_expiry` | Persentase kepatuhan & daftar kompetensi akan kedaluwarsa (Fase 2, tanpa NIK). |
+| `get_environment_waste` | `env_waste_records` | `date_from`, `date_to`, `id_proyek` | Total kg limbah, pemilahan sampah domestik 10%, dan tren bulanan (Fase 2). |
+| `build_hse_report_draft` | Agregasi tools di atas | `report_type`, `periode`, `id_proyek` | Membentuk **Paket Data Terstruktur** (dipakai oleh Data Brief Mode 1 maupun Canvas Mode 2). |
+
+---
+
+## 7. Keamanan, Privasi Data & Tata Kelola (Non-Negotiable)
+
+> [!CAUTION]
+> **Blokir Data PII Sensitif:** Data pribadi karyawan seperti **KTP (`nik`)**, **alamat rumah**, **nomor handphone pribadi**, **email non-korporat**, **kata sandi**, dan **data gaji** pada database HRIS (`terasmyi_hris.karyawan_baru`) **WAJIB disaring dan diblokir total** di `AiToolRegistry` dan `PiiRedactor` sebelum muncul di Data Brief (Mode 1) ataupun dikirim ke Google Gemini API (Mode 2).
+
+1. **Server-Side RBAC & Project Scope Enforcement:** Filter proyek dan peran diambil murni dari `$_SESSION` PHP (tahan terhadap *prompt injection*).
+2. **Human-in-the-Loop:** AI tidak pernah menyimpan data operasional atau mengirim notifikasi WhatsApp/Email otomatis tanpa pratinjau dan klik konfirmasi user.
+3. **API Key Terenkripsi (Mode 2):** Gemini API Key dienkripsi (`AES-256-CBC`) di `ai_settings`, hanya dapat diakses/diubah oleh Superadmin, dan tidak pernah terekspos ke JavaScript frontend.
+4. **Kuota, Rate Limiting & Fallback:** Pembatasan kuota harian per user/role (pada Mode 2) agar biaya terkontrol, serta fallback otomatis ke **Mode 1 Bridge** bila API Key belum diisi atau kuota API habis.
+5. **Audit Trail Lengkap:** Pencatatan setiap pemakaian (user, mode 1/2, modul asal, tool yang dipanggil, jumlah token, timestamp) di `ai_audit_logs`.
+
+---
+
+## 8. Rancangan Skema Database Baru (5 Tabel)
+
+Ditambahkan di database utama K3 tanpa mengubah tabel operasional yang sudah berjalan:
+
+| Nama Tabel | Fungsi Utama | Kolom Kunci |
+| :--- | :--- | :--- |
+| `ai_settings` | Konfigurasi Dual-Mode (`bridge_only` / `api_enabled` / `dual`), provider API, `api_key_enc`, model Flash/Pro, tautan **Custom Gem TERAS360**, & kuota harian. | `id`, `active_mode`, `provider`, `api_key_enc`, `custom_gem_url`, `model_fast`, `model_pro`, `daily_limit_default`, `updated_by`, `updated_at` |
+| `ai_conversations` | Daftar riwayat sesi percakapan/brief per user & konteks modul. | `id`, `user_id`, `id_proyek`, `mode_used`, `title`, `context_module`, `model_used`, `created_at`, `updated_at` |
+| `ai_messages` | Riwayat pesan user, prompt brief, respons AI, tool call, dan token usage. | `id`, `conversation_id`, `role`, `content_md`, `tool_calls_json`, `input_tokens`, `output_tokens`, `created_at` |
+| `ai_generated_reports` | Arsip laporan HSE (hasil Mode 1 maupun Mode 2) lengkap dengan snapshot metrik agar bisa dibuka, diedit, atau diekspor ulang. | `id`, `user_id`, `id_proyek`, `source_mode`, `report_type`, `periode`, `title`, `content_md`, `snapshot_metrics_json`, `status`, `created_at` |
+| `ai_audit_logs` | Log tata kelola keamanan, aktivitas tools, token, latensi, dan estimasi biaya. | `id`, `user_id`, `mode_used`, `action`, `tools_invoked`, `model`, `tokens_total`, `latency_ms`, `status`, `created_at` |
+
+---
+
+## 9. Roadmap Implementasi Bertahap (Dual-Mode)
+
+### Fase 1A — Zero-Cost Bridge ke Gemini Pro & Report Studio *(Estimasi 3–5 Hari — Langsung Jalan Tanpa Biaya API)*
+- Pembangunan **Core `AiToolRegistry` (6 Tool Read-Only)** + **`PiiRedactor`** + **RBAC Server Enforcement**.
+- Pembangunan **Workspace `/modules/ai-agent/`** + **Tombol Topbar `"TERAS AI"` & Right Drawer** (harmonis dengan widget IT Desk).
+- **HSE Data Brief Builder & Prompt Library:** 1-klik mengumpulkan data aktual (Weekly Report, Monthly Report, Audit Summary, KPI Coaching) menjadi paket prompt bersih → tombol **"Salin Brief & Buka Gemini Pro"**.
+- **Paket Setup Custom Gem "TERAS360 HSE Copilot":** Teks *System Instructions* siap salin agar akun Gemini Pro Bapak langsung paham struktur PT. Teras Teknik Perdana, format laporan, dan standar Permenaker/OSHA.
+- **Report Canvas & Exporter:** Paste hasil dari Gemini Pro → edit seperlunya → simpan ke `ai_generated_reports` & export **PDF Kop PT. Teras Teknik Perdana** atau **Salin Ringkasan WA/Email**.
+- Panel **AI Settings** untuk Superadmin (sudah siap diisi Gemini API Key kapan saja untuk menyalakan Mode 2).
+
+### Fase 1B — Full Embedded API Agent *(Estimasi 1 Minggu — Aktif Seketika Saat Gemini API Key Dipasang)*
+- Aktivasi **AiAgentService.php** dengan `GeminiProvider` (**Native Function Calling + SSE Streaming**).
+- User HSE bisa langsung chat tanya-jawab data live & klik 1x generate laporan penuh di dalam Drawer/Workspace tanpa pindah ke `gemini.google.com`.
+- Switching otomatis `Gemini 2.5 Flash` (chat cepat) & `Gemini 2.5 Pro` (laporan kompleks), plus **Chat History**, **Kuota Harian**, dan **Audit Log**.
+
+### Fase 2 — Multimodal Vision, Grafik & Ekspor Lengkap *(Estimasi 2 Minggu)*
+- **Gemini Vision:** Upload foto lapangan di form Hazard/Inspeksi → saran kategori bahaya, sumber energi, risk score, & tombol **Auto-Fill Form** *(Human-in-the-Loop)*.
+- Visualisasi grafik **Chart.js** dinamis langsung di chat AI.
+- Tambahan Tool **Training Compliance**, **Control of Work (PTW)**, dan **Environment Waste**.
+- Ekspor laporan ke **Word (`.docx`)** dan **Excel (`.xlsx`)**.
+
+### Fase 3 — Proactive Automation & Internal SOP RAG *(Estimasi 2–3 Minggu)*
+- **Scheduled Auto-Report (Cron cPanel):** Pengiriman otomatis ringkasan mingguan/bulanan ke manajemen melalui `Mailer` & `WhatsAppNotifier`.
+- **Internal Knowledge Base (RAG):** Mengindeks SOP, Work Instruction, & Kebijakan K3 dari modul **Document Center** agar AI menjawab sesuai prosedur internal PT. Teras Teknik Perdana.
+
+---
+
+## 10. Estimasi Biaya & Metrik Keberhasilan
+
+### 10.1 Estimasi Biaya Berdasarkan Mode
+- **Mode 1 (`Gemini Pro Subscription Bridge` — Fase 1A):** **Rp 0 tambahan/bulan** (memanfaatkan akun Gemini Pro yang sudah Bapak bayar).
+- **Mode 2 (`Embedded Gemini Developer API` — Fase 1B+):**
+  - **Uji Coba:** **\$0 (Gratis)** via Free Tier Google AI Studio (`aistudio.google.com`).
+  - **Produksi (~50–150 user aktif, 80% `2.5 Flash` + 20% `2.5 Pro`):** Estimasi sangat efisien di kisaran **\$5 – \$25 USD/bulan** (ditambah kontrol batas kuota per user di AI Settings).
+
+### 10.2 Metrik Keberhasilan (Success Metrics)
+1. **Efisiensi Penyusunan Laporan:** Waktu menyusun Laporan Mingguan/Bulanan HSE berkurang minimal **70%**.
+2. **Akurasi Data Laporan:** **100%** angka di laporan cocok dengan database aktual TERAS360 (*zero hallucinated numbers*).
+3. **Adopsi Tim:** Minimal **60%** personel HSE memakai TERAS AI Agent dalam 30 hari pasca-rilis.
+4. **Kepatuhan Privasi:** **0** kebocoran PII (`nik`, nomor pribadi) dan **0** pelanggaran batasan proyek.
+
+---
+
+## 11. Keputusan Terbuka (Menunggu Konfirmasi User)
+
+Untuk memulai implementasi, mohon konfirmasi 3 poin berikut:
+1. **Mulai Dari Fase Mana?**
+   - **(Opsi A — Disarankan):** Mulai **Fase 1A dulu** (Zero-Cost Bridge ke akun Gemini Pro Bapak + Report Canvas + Export PDF Kop + AI Settings siap API Key) agar bisa langsung dipakai tanpa biaya API tambahan.
+   - **(Opsi B):** Langsung bangun **Fase 1A + Fase 1B sekaligus (Dual-Mode penuh)** — jika Bapak berkenan membuat API Key gratis/berbayar di Google AI Studio (`aistudio.google.com`).
+2. **Hak Akses Awal:** Di rilis pertama, apakah langsung dibuka untuk **Tim Safety / HSE & Management** dulu, atau semua user login?
+3. **Prioritas Template Laporan Pertama:** Template mana yang wajib langsung tersedia hari pertama — *Weekly Site HSE Report*, *Monthly HSE Performance & Management Review*, atau *Inspection Summary Report*?
