@@ -274,3 +274,28 @@ Banyak kontraktor tambang, EPC, dan manufaktur menengah **belum punya tim IT dan
 | **Managed Cloud Hosting (Dedicated VPS per Klien)** | ~Rp 300 - 500 rb/bln *(VPS + CloudPanel)* | **Rp 1.500.000 - Rp 3.000.000 / bln** *(sudah termasuk SSL, monitoring & backup harian)* | **~75% - 83% Recurring** | Tawarkan ke klien Beli Putus (On-Premise) yang tidak punya server/tim IT sendiri. |
 | **Website Company Profile Profesional + Domain & Email Bisnis** | ~Rp 300 - 600 rb/thn *(Domain + Hosting)* | **Rp 7.500.000 - Rp 20.000.000** *(sekali bayar)* + **Rp 2 - 4 jt/thn** *(renewal)* | **~85%+** | Paketkan sebagai *"Paket Siap Tender CSMS"* (Website Profil + Portal Karir + HSE System). |
 | **Jasa Maintenance & Backup Server Bulanan** | Waktu monitoring otomatis | **Rp 1.500.000 - Rp 3.500.000 / bln** | **~80%+ Recurring** | Cocok untuk klien yang hosting di server kantor sendiri tapi butuh jaminan uptime & keamanan. |
+
+---
+
+## 12. Arsitektur Pertahanan Keamanan (*Defense Services*) & Roadmap Sertifikasi Resmi
+
+> [!CAUTION]
+> **Aturan Integritas B2B (Sangat Penting):** **Jangan pernah** mengklaim *"Sudah Bersertifikat ISO 27001 / VAPT"* di proposal sebelum benar-benar memiliki sertifikat resmi dari auditor independen, karena tim IT Security perusahaan besar pasti meminta nomor sertifikat & laporan auditnya. Gunakan istilah yang **100% jujur, kuat, dan profesional**: **`OWASP-Aligned Security Hardened Architecture`** & **`VAPT / Audit-Ready Platform`**.
+
+### A. 8 Lapisan Pertahanan Keamanan yang Sudah Aktif di Sistem Anda (Fakta Terverifikasi)
+1. **Enterprise Identity & OAuth 2.0 PKCE (`S256`):** Login terpusat via Google Workspace & Microsoft Entra ID (M365) dengan mode ketat `registered_only = true` + validasi `state` (`hash_equals`).
+2. **Brute-Force Defense & Anti-Enumeration:** Pembatasan otomatis 5x gagal login / 15 menit (`HTTP 429`) berbasis IP & akun, plus pesan error generik agar email karyawan tidak bisa dipindai.
+3. **Session & Cookie Hardening:** Token sesi di-hash `SHA-256` di database, *Single-Session Enforcement*, `session_regenerate_id(true)`, cookie `HttpOnly + Secure + SameSite`, tanpa token mentah di URL produksi.
+4. **Injection & CSRF Defense:** 100% *Prepared Statements* (`mysqli::prepare`) pada jalur autentikasi, hashing password `bcrypt`, serta proteksi token CSRF di seluruh form kritis.
+5. **Anti-Clickjacking & Browser Defense Headers:** `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
+6. **File & Secret Isolation:** Proteksi `.htaccess` (`403 Forbidden`) terhadap `.env`, `.sql`, `.log`, `config/`; penempatan `.env` di luar *Document Root* web di cPanel/VPS.
+7. **Database-per-Tenant Isolation & Dedicated DB User:** Setiap perusahaan klien terpisah database & user MySQL-nya (0% risiko kebocoran data lintas klien).
+8. **Cloudflare WAF / DDoS Protection & Automated Daily Backup:** Perlindungan trafik berbahaya di layer jaringan + backup terenkripsi harian (retensi 30 hari) menuju kepatuhan **UU PDP No. 27/2022**.
+
+### B. 3 Tahap Mendapatkan Bukti / Sertifikat Keamanan Resmi untuk Klien
+
+| Level | Jenis Bukti / Sertifikasi | Biaya | Kapan Dilakukan | Nilai Jual ke Klien |
+| :--- | :--- | :--- | :--- | :--- |
+| **Level 1: Security Baseline (Sekarang)** | **SSL Labs Grade A+** + Scan **OWASP ZAP** + Dokumen *Security Architecture Whitepaper* | **Rp 0 (Gratis)** | **Sekarang (Hari ke-1)** | Menunjukkan keseriusan teknis & transparansi saat presentasi awal ke tim IT klien. |
+| **Level 2: Official VAPT Attestation** | **Penetration Testing (VAPT)** oleh Konsultan Cyber Independen -> terbit **Letter of Attestation (LoA)** | **Rp 15 jt - Rp 35 jt / tahun** | Setelah closing 2-3 klien / saat masuk tender EPC/Migas | **Bukti resmi pihak ketiga** bahwa source code & server lolos uji penetrasi (*Clean VAPT*). |
+| **Level 3: Global Certification** | **ISO/IEC 27001** (ISMS) & **SOC 2 Type II** | **Rp 60 jt - Rp 150 jt+** | Tahun ke-2 / ke-3 (Scale & Go-Global) | Tiket wajib masuk BUMN Tier-1, multinasional, Singapura, Australia & Eropa. |
