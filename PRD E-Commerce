@@ -1,0 +1,330 @@
+# Product Requirements Document (PRD): Website Commercial & B2B E-Commerce — ZeroHarm (`zeroharm.tech`)
+
+**Versi:** 1.1 (Updated: Motion, Animated Gradient, Route Transitions & Smooth Scroll Spec)  
+**Tanggal:** 10 Desember 2026  
+**Produk Utama:** ZeroHarm — Integrated HSE Management System (IMS 360)  
+**Referensi Produk:** `C:\laragon\www\zeroharm` (12 Modul Enterprise + Mobile Flutter + SSO)  
+**Referensi Desain & Motion:** `https://www.eloqwnt.com/`, `design (1).md`, & `website_15_pages_architecture.json`  
+**Target Workspace Implementasi:** `c:\laragon\www\zeroharm-commercil`
+
+---
+
+## 1. Ringkasan Eksekutif
+
+### 1.1 Latar Belakang & Tujuan
+Project `ZeroHarm` (`zeroharm.tech`) merupakan platform **Integrated HSE Management System (IMS 360)** modular yang mencakup **12 modul terintegrasi** (HSE Core, HRIS, CSMS, ISO Document Center, E-Learning LMS, Audit, Logistic, Material Control, Project Control, SUMMIT SSO, IT Desk, dan Mobile App White-Label).
+
+Dokumen ini merancang **Website Commercial & B2B E-Commerce ZeroHarm** dengan mengadopsi **bahasa visual editorial premium 15 halaman** (terinspirasi arsitektur Eloqwnt: *cinematic dark aurora hero*, kanvas off-white `#f5f5f5`, tipografi *oversized medium-weight sans-serif*, kartu *image-led*, CTA panah minimalis, dan interaksi halus) yang dipadukan dengan **mesin komersial B2B** (konfigurator paket/modul, kalkulator harga SaaS vs On-Premise, keranjang penawaran/order, pembuatan *Proforma Invoice*, *Live Demo Sandbox*, dan *lead magnet* K3).
+
+### 1.2 Target Audiens (Buyer Personas)
+| Persona | Peran / Jabatan | Masalah Utama (Pain Points) | Tujuan di Website |
+| :--- | :--- | :--- | :--- |
+| **HSE Manager / AK3U** | Pengambil keputusan teknis & operasional K3 | Data hazard/PTW/TRIR masih pakai Excel; takut gagal audit CSMS Pertamina/AMMAN/Freeport | Melihat demo modul HSE Core & CSMS, mencoba Kalkulator TRIR, mengajukan *Free Pilot 1 Site* |
+| **Direktur / Owner Kontraktor** | Pengambil keputusan anggaran (Tambang, EPC, Smelter, Migas) | Harga SAP EHS / Enablon / SAI360 terlalu mahal (Rp 500 jt – 8 M/thn) & implementasi terlalu lama | Membandingkan harga paket Launch/Enterprise, memilih SaaS vs Beli Putus, langsung order/minta PO |
+| **IT Manager / InfoSec** | Evaluator keamanan & infrastruktur | Khawatir kebocoran data karyawan/UU PDP, butuh SSO Google/Microsoft & arsitektur *VAPT-ready* | Membaca halaman Arsitektur Keamanan (8 Layer Defense) & mengunduh *Security Whitepaper* |
+| **Partner / PJK3 / Konsultan ISO** | Channel penjualan & reseller | Ingin menawarkan software K3 ke klien audit mereka dengan skema *recurring commission* | Mendaftar Program Reseller (komisi 20%–25% *recurring*) |
+
+### 1.3 Target Metrik Keberhasilan (KPI)
+- **Conversion Rate (Visitor → Lead / Demo / Quote):** ≥ 3,5%
+- **Self-Serve Quote / Cart Completion Rate:** ≥ 25% dari pengguna yang membuka Pricing Calculator
+- **Core Web Vitals:** LCP ≤ 2,5 detik, CLS ≤ 0,05, INP ≤ 200 ms
+- **Mobile Usability:** 0 *horizontal overflow* di lebar 320px, 375px, 390px, tablet, dan desktop
+- **Target Komersial Tahun 1 (selaras `PRD.md`):** Mendukung akuisisi 5–10 *Founding Customers* (Fase Launch) menuju 15+ klien berbayar (ARR Rp 1,4 Miliar).
+
+---
+
+## 2. Design System & Arah Visual
+
+Website ini **wajib** mempertahankan estetika editorial premium dari `design (1).md` dan `website_15_pages_architecture.json` — **bukan** tampilan dashboard K3 yang penuh tabel/grafik padat atau e-commerce retail yang ramai banner diskon.
+
+### 2.1 Prinsip Visual
+1. **Confidence through restraint:** Gunakan tipografi besar dan komposisi bersih, hindari dekorasi UI berlebihan.
+2. **Proof over claims:** Tampilkan tangkapan layar produk nyata (`dashboard-k3`, `hris`, `csms`, Flutter Mobile), perbandingan benchmark terukur, dan fakta keamanan terverifikasi.
+3. **Image-first storytelling:** Setiap kartu modul dan studi solusi dipimpin oleh visual produk beresolusi tinggi dengan rasio konsisten.
+4. **Quiet interaction:** Hover zoom gambar (`1.03–1.05`), garis bawah tipis + animasi panah CTA horizontal, dan *scroll reveal* yang halus.
+5. **Clear contrast:** Bagian *hero* dan *architecture/method* bernuansa gelap sinematik (`#0e151d` → `#1a4257` → `#7993a0`) bergantian secara ritmis dengan bagian konten terang (`#f5f5f5`) dan kartu putih (`#ffffff`).
+
+### 2.2 Sistem Warna & CSS Semantic Tokens
+```css
+:root {
+  --color-ink: #0d0d0c;                 /* Teks utama, kartu gelap, footer */
+  --color-canvas: #f5f5f5;              /* Latar belakang section terang utama */
+  --color-surface: #ffffff;             /* Permukaan kartu produk, pricing, checkout */
+  --color-muted: #a2a4a6;               /* Label sekunder & metadata */
+  --color-hero-black: #03080b;          /* Backdrop media/video gelap */
+  --color-hero-900: #0e151d;            /* Basis hero & preloader (Deep Navy) */
+  --color-hero-700: #1a4257;            /* Midpoint gradient hero (Deep Blue) */
+  --color-hero-600: #6e8a99;            /* Transisi blue-gray */
+  --color-hero-500: #7993a0;            /* Endpoint gradient hero (Steel Blue) */
+  --color-accent-lime: #d6ffac;         /* Pill badge promo/status (mis. "Launch Offer", "Best Seller") */
+  --color-border: rgba(13, 13, 12, 0.12);
+  --color-text-muted: rgba(13, 13, 12, 0.60);
+
+  /* Status fungsional e-commerce (hanya untuk feedback form/cart) */
+  --color-status-success: #10b981;
+  --color-status-warning: #ffd23f;
+  --color-status-danger: #ff7a59;
+}
+```
+> **Aturan Penggunaan Warna:** `#d6ffac` (*lime accent*) **dilarang** dipakai sebagai latar belakang section besar; gunakan hanya sebagai *pill badge* kecil (contoh: `Founding Offer`, `Best Seller`, `Hemat 17%`, `VAPT-Ready`).
+
+### 2.3 Tipografi & Skala
+- **Font Family:** Modern Grotesk Sans-Serif (prioritas `Plus Jakarta Sans` atau `Inter` / WOFF2 *self-hosted* dengan *fallback* `Inter, Arial, sans-serif`).
+- **Bobot Utama:** `400` (Regular), `500` (Medium — paling dominan untuk heading & CTA), `600` (Semibold — digunakan terbatas untuk angka harga/badge).
+
+| Style | Ukuran / Line Height (Desktop) | Weight | Letter Spacing | Penggunaan |
+| :--- | :---: | :---: | :---: | :--- |
+| **Display XL** | `80px / 88px` (mobile: `clamp(2.25rem, 8vw, 5rem)`) | 500 | `-1.6px` | Headline utama Hero |
+| **Display L** | `64px / 72px` | 500 | `-1.2px` | Statement section besar & Closing CTA |
+| **H1** | `48px / 56px` | 500 | `-1.0px` | Judul halaman internal (1 H1 per rute) |
+| **H2** | `40px / 48px` | 500 | `-0.8px` | Judul section & nama paket |
+| **H3** | `32px / 40px` | 500 | `-0.64px` | Judul kartu modul (desktop), harga utama |
+| **H4** | `24px / 32px` | 500 | `-0.48px` | Judul kartu modul (mobile), sub-heading |
+| **Lead** | `21px / 31px` | 400 | `-0.2px` | Paragraf pendukung hero & intro |
+| **Body** | `16px / 24px` | 400 | `-0.16px` | Teks deskripsi & daftar fitur |
+| **Small** | `14px / 20px` | 400 | `-0.14px` | Metadata, kategori, label harga sekunder |
+| **Eyebrow** | `13px / 20px` | 500 | `+0.4px` | Label kategori `UPPERCASE` |
+
+### 2.4 Layout, Grid & Spacing
+- **Max Content Width:** `90rem` (`1440px`).
+- **Outer Gutters:** `40px`–`64px` (desktop), `20px` (mobile).
+- **Grid System:** 12 kolom (desktop), 2 kolom (tablet), 1 kolom (mobile).
+- **Spacing Rhythm:** Kelipatan 4px (`8, 16, 24, 32, 40, 48, 80, 120px`).
+- **Border Radius:** `10px` (`0.625rem`) untuk kartu pricing/offer/checkout; `8px` (`0.5rem`) untuk kartu gambar modul; `9999px` (full pill) untuk tag & badge.
+- **Rasio Gambar Modul:** `690:517` (~`4:3` / `1.334:1`) dengan `object-fit: cover` dan `overflow: hidden`.
+
+### 2.5 Inventaris Komponen UI Utama
+1. **Navigation Header (Sticky Minimal):** Logo wordmark `zeroharm.tech`, tautan utama (`Modules`, `Solutions`, `Architecture`, `Pricing`, `Insights`, `About`), ikon **Quote/Cart Drawer** dengan badge jumlah item, CTA `Book Live Demo` / `Start Order`, dan panel menu mobile aksesibel.
+2. **Module / Product Card (adaptasi Portfolio Card):** Gambar rasio `690:517`, hover zoom `1.04`, judul modul (24px/32px), kategori + harga mulai (`Rp 500rb – Rp 1,5jt/bln`), metrik dampak, dan tombol aksi cepat `Lihat Detail` + `+ Tambah ke Penawaran`.
+3. **Pricing / Offer Card (adaptasi AI Foundation Card):** Latar `#ffffff`, radius `10px`, padding `24px`/`40px`, eyebrow + pill `#d6ffac`, harga (dengan toggle **Launch vs Normal** dan **SaaS Tahunan vs Beli Putus**), daftar modul inklusi, kapasitas user/site, dan CTA panah bergaris bawah + tombol `Pilih Paket`.
+4. **CTA Link (Signature Interaction):** Teks medium-weight + garis bawah tipis + SVG panah kanan (`18×12`, stroke `1.5px`, `round` cap/join) yang bergeser horizontal saat hover/focus.
+5. **Logo / Standards Marquee:** Strip horizontal monokrom menampilkan logo standar & ekosistem yang didukung (OSHA 200k, ISO 45001, SMK3 PP 50/2012, CSMS, Google Workspace SSO, Microsoft Entra ID, UU PDP, Flutter Native).
+6. **Quote / Cart Slide-Over Drawer:** Laci samping persisten untuk melihat ringkasan paket/modul terpilih, menerapkan kode promo / diskon *Give-Get*, melihat estimasi total + PPN, lalu lanjut ke `/checkout`.
+7. **Footer Terstruktur:** Brand mark gelap (`#0d0d0c`), tautan sosial media (LinkedIn, YouTube, Instagram, WhatsApp Business), kolom navigasi (Produk, Solusi Industri, Perusahaan, Legal & Keamanan), dan tombol *Back to Top*.
+
+### 2.6 Arsitektur Motion, Gradasi Bergerak, Transisi Menu & Smooth Scroll (Referensi `eloqwnt.com`)
+
+Agar pengalaman visual terasa setara dengan website studio editorial kelas atas (`eloqwnt.com`), seluruh pergerakan UI diatur dalam **4 pilar motion terukur**:
+
+#### A. Gradasi Bergerak di Halaman Index (`/`) — *Living Aurora / Fluid Mesh Gradient*
+- **Konsep Visual:** Latar hero halaman utama (`/`) bukan warna solid statis, melainkan **gradasi sinematik hidup yang mengalir lambat dan organik** (efek *aurora / fluid mesh*) dengan kedalaman gelap-biru-teal.
+- **Palet Warna Gradasi:** Lapisan dasar `#03080b` & `#0e151d`, aliran tengah `#193f53` & `#1a4257`, pendaran lembut `#6e8a99` & `#7993a0`, serta pantulan tipis `#d6ffac` (*opacity* maksimal 8%–12% agar tetap elegan).
+- **Implementasi Teknis:**
+  - **Tier 1 (Desktop/Modern Browser):** *WebGL / HTML5 Canvas Fluid Mesh Gradient* atau multi-layer GPU-composited *mesh blobs* dengan *organic noise/bezier drift* (siklus gerakan lambat 16–24 detik, 60fps stabil) + *subtle grain/noise overlay* (opacity 3%–4%) untuk mencegah *color banding*.
+  - **Interaktivitas Halus:** *Pointer parallax* sangat tipis di desktop (pergeseran maksimum 12–18px dengan *lerp* halus) sehingga latar terasa responsif namun tidak mengganggu keterbacaan teks.
+  - **Hero Entrance:** *Masked line-by-line text reveal* pada headline Display XL (`durasi 750ms`, `stagger 90ms`, easing `cubic-bezier(0.22, 1, 0.36, 1)`) yang muncul tepat setelah hero siap.
+
+#### B. Animasi Refresh (Fade-In Preloader) & Perpindahan Antar Menu (*PPT Push Transition* + Logo Bergerak)
+1. **Animasi Saat Refresh / Load Awal (*Initial Fade-In*):**
+   - Ketika halaman mana pun (`/`, `/modules`, `/solutions`, `/architecture`, `/founding-launch`, `/about`, dst.) dimuat atau di-refresh, tampil *full-screen gradient preloader* (`#091016 → #122d3b → #264f61 → #6e8a99`) dengan **logo 7-bar gelombang vertikal yang bergerak (*breathing wave*) di tengah layar** (`~560ms`).
+   - Setelah siap, layar gradasi menghilang dengan **fade-out halus (`620ms`)** sementara konten halaman muncul secara bersamaan dengan **fade-in + slight rise (`y: 18px → 0`, `scale: 0.992 → 1`)**.
+2. **Animasi Perpindahan Menu-to-Menu (*PowerPoint Push Transition*):**
+   - **Fase Push-In (`420ms`, easing `cubic-bezier(0.65, 0, 0.35, 1)`):** Saat klik menu tujuan, halaman lama terdorong halus ke atas (`y: 0 → -90px`, `opacity: 1 → 0.25`, `scale: 0.985`) **secara serentak** dengan layar gradasi penuh (`#091016 → #6e8a99`) yang mendorong masuk dari bawah (`y: 100% → 0%`) membawa **logo gelombang bergerak di tengah layar**.
+   - **Fase Route Swap (`~180ms`):** Next.js App Router menukar rute dan mereset scroll ke `top: 0` di balik layar saat logo gelombang berdenyut halus.
+   - **Fase Push-Out (`520ms`, easing `cubic-bezier(0.22, 1, 0.36, 1)`):** Layar gradasi terdorong keluar ke atas (`y: 0% → -100%`) **secara serentak** dengan halaman baru yang terdorong masuk dari bawah (`y: +90px → 0`, `opacity: 0.25 → 1`, `scale: 0.985 → 1`), menghasilkan efek *Push* khas presentasi yang sangat mulus tanpa *flash* putih.
+3. **Indikator Menu Aktif:** Garis bawah/indikator menu aktif di Navbar bergeser mulus (*shared `layoutId` spring*) mengikuti halaman aktif, dan panel menu mobile terbuka dengan animasi *staggered reveal*.
+
+#### C. Smooth Scrolling & Scroll-Triggered Reveals
+- **Inertia Smooth Scroll (Desktop):** Menggunakan library **Lenis** (`lenis`) dengan konfigurasi lembut (`lerp: 0.085`, `duration: 1.15`, `smoothWheel: true`) agar scroll menggunakan *mouse wheel* atau *trackpad* terasa cair (*butter-smooth*). Pada perangkat sentuh mobile, pertahankan *native touch scroll* agar tetap responsif.
+- **Scroll-Triggered Section Reveals:** Setiap section, kartu modul, kartu pricing, dan blok keamanan muncul halus saat memasuki viewport (`translateY: 28px → 0`, `opacity: 0 → 1`, `once: true`, *stagger* 60–80ms antar kartu).
+- **Adaptive Header Transition:** Transisi warna teks, border, dan `backdrop-filter: blur(12px)` pada header saat berpindah dari hero gelap ke kanvas terang `#f5f5f5`.
+
+#### D. Micro-Interactions & Guardrails Performa/Aksesibilitas
+- **Hover & Focus:** Gambar kartu modul *scale* `1.04` (`600ms`), panah CTA bergeser `+6px` (`280ms`), *Quote Cart Drawer* memakai animasi *spring slide-over*, dan *FAQ Accordion* membuka/menutup dengan animasi tinggi yang mulus.
+- **GPU-Only Rule:** Seluruh animasi wajib hanya menganimasikan properti GPU-composited (`transform`, `opacity`, `clip-path`) — dilarang menganimasikan `top/left/width/height` mentah pada elemen besar.
+- **Reduced Motion (`prefers-reduced-motion: reduce`):** Wajib mematikan Lenis inertia, menghentikan animasi gradasi bergerak & marquee, serta mengganti *route transition curtain* menjadi *cross-fade* instan (≤ 120ms).
+
+---
+
+## 3. Arsitektur Informasi — 15 Halaman (15-Page Sitemap)
+
+Seluruh 15 halaman dari `website_15_pages_architecture.json` dipetakan secara presisi untuk kebutuhan komersial & e-commerce **ZeroHarm**:
+
+```text
+Home (/)
+├── Modules (/modules)                       [Katalog 12 Modul + Add to Quote/Cart]
+│   ├── HSE Core (/modules/hse-core)         [Detail dashboard-k3]
+│   ├── HRIS & Attendance (/modules/hris)    [Detail hris + Face Recognition]
+│   ├── CSMS & ISO Audit (/modules/csms-audit) [Detail csms, audit, document_center]
+│   └── Operations & Mobile (/modules/operations) [Detail e-learning, logistic, material, project, it_desk, mobile]
+├── Solutions (/solutions)                   [Solusi per Industri & Model Lisensi]
+├── Architecture (/architecture)             [ZeroHarm Method & 8-Layer Security]
+├── Pricing (/pricing)                       [4 Tier, Konfigurator Modul & Kalkulator Harga]
+│   └── Founding Launch (/founding-launch)   [Promo Early-Adopter & Free Pilot 14-30 Hari]
+├── About (/about)                           [Tentang ZeroHarm & Program Partner PJK3]
+├── Proof (/proof)                           [Benchmark Global, ROI & Security Baseline]
+├── Insights (/insights)                     [Artikel K3 + Lead Magnet Kalkulator TRIR & CSMS]
+├── Checkout & Demo (/checkout)              [Order B2B, Proforma Invoice & Booking Live Sandbox]
+└── FAQs (/faqs)                             [Tanya Jawab Teknis, Legal, SLA & Harga]
+```
+
+### Rincian Spesifikasi 15 Halaman
+
+| No | ID & Route | Nama Halaman | Tujuan Utama | Section & Komponen Kunci |
+| :-: | :--- | :--- | :--- | :--- |
+| **01** | `home` (`/`) | **Home / Landing** | Memposisikan ZeroHarm sebagai IMS 360 enterprise dengan harga lokal, lalu mengonversi ke Pricing/Checkout atau Demo | 1) Cinematic Aurora Hero + 2 CTA (`Explore Pricing` & `Try Live Demo`), 2) Value Prop vs SAP/Enablon/Excel, 3) Product Showreel (`#showreel`), 4) 12-Module Touchpoints, 5) Compliance & Tech Logo Marquee, 6) 4 Flagship Module Cards, 7) ROI & Security Proof, 8) ZeroHarm Method (dark full-height), 9) About & PJK3 Ecosystem, 10) Ways to Buy (SaaS vs On-Premise + Launch Offer), 11) Closing CTA, 12) Latest Insights & Free Tools, 13) Footer |
+| **02** | `modules` (`/modules`) | **12 Modules Catalog** | Menampilkan seluruh 12 modul ZeroHarm dalam grid katalog e-commerce editorial | Page intro; Filter kategori (`All`, `HSE & Compliance`, `HR & People`, `Operations & Asset`, `Platform & Mobile`); Grid 12 kartu modul dengan rasio `690:517`, harga SaaS & Beli Putus, tombol `+ Tambah ke Penawaran` & link detail; Bundle recommendation banner; CTA |
+| **03** | `mod_hse` (`/modules/hse-core`) | **Showcase — HSE Core** | Menjelaskan modul unggulan `dashboard-k3` secara mendalam | Hero visual UI Dashboard K3; Ringkasan kapabilitas (KPI OSHA 200k, Hazard, Incident/CAPA, PTW, Risk Register 6 Metode, Inspection, Environmental/ESG); Galeri layar; Harga satuan (Launch Rp 1,5 jt/bln) & tombol `Tambah ke Keranjang`; Next Module |
+| **04** | `mod_hris` (`/modules/hris`) | **Showcase — HRIS & Attendance** | Menjelaskan modul `hris` terintegrasi K3 | Hero visual UI HRIS; SSOT Karyawan, Roster site tambang, Absensi Face Recognition + GPS, Cuti, Lembur, Payroll, MCU & SP; Integrasi otomatis ke HSE Core; Harga satuan (Launch Rp 1,25 jt/bln) & tombol `Tambah ke Keranjang`; Next Module |
+| **05** | `mod_csms` (`/modules/csms-audit`) | **Showcase — CSMS, Audit & ISO Doc** | Menjelaskan kesiapan tender Pertamina/AMMAN/Freeport & ISO 45001 | Hero visual; Modul `csms` (scoring statis/dinamis, audit vendor), `document_center` (Controlled Docs L1–L4, revision control), `audit` (Checklist ISO 45001, NCR & CAPA); Harga satuan & paket bundle; Next Module |
+| **06** | `mod_ops` (`/modules/operations`) | **Showcase — Operations, LMS & Mobile** | Menjelaskan modul operasional lapangan & aplikasi native | Hero visual Flutter Mobile + Web; `e-learning` (Safety Induction, Auto-Certificate), `logistic` (Fleet QR & Pre-Use Inspection), `material_control` (Stok APD & PPBJ), `project_control` (Kurva-S Multi-Site), `summit`+`sso`, `it_desk`, dan Mobile White-Label Android/iOS; Tombol `Tambah ke Keranjang` |
+| **07** | `solutions` (`/solutions`) | **Solutions & Licensing Models** | Memudahkan calon klien memilih solusi sesuai industri & skema pembelian | Solusi per Industri (Kontraktor Tambang, EPC & Konstruksi, Smelter & Manufaktur, Oil & Gas); Perbandingan 3 Model Lisensi: **1. SaaS Cloud Subscription**, **2. Beli Putus On-Premise + AMC 18%**, **3. Enterprise Source Code (Internal-Use Only)**; Layanan Add-On (Managed Cloud Hosting & Website Company Profile Siap Tender CSMS); CTA |
+| **08** | `architecture` (`/architecture`) | **Architecture & Security (Method)** | Meyakinkan tim IT/InfoSec & manajemen atas keandalan sistem | Framework 5 tahap: **Unified SSO → Real-Time Capture → Risk Control → Compliance Proof → Zero Harm**; Visualisasi 8 Lapisan Pertahanan Keamanan (*OAuth 2.0 PKCE S256*, *Rate Limit 5x/15m*, *SHA-256 Session Hardening*, *Prepared Statements & CSRF*, *HSTS/CSP*, *Secret Isolation*, *Database-per-Tenant*, *Cloudflare WAF & Daily Backup*); Download *Security Architecture Whitepaper* PDF; Roadmap VAPT & ISO 27001 |
+| **09** | `pricing` (`/pricing`) | **Pricing & Interactive Configurator** | Halaman inti e-commerce untuk memilih paket, menghitung harga, dan memesan | Toggle **Model Lisensi** (`Sewa SaaS` vs `Beli Putus On-Premise`); Toggle **Periode** (`Tahunan — Hemat 17%` vs `Bulanan`); 4 Kartu Paket (**Tier 1 HSE Starter**, **Tier 2 HSE + HR Growth**, **Tier 3 Enterprise IMS 360**, **Tier 4 Source Code/Reseller**); **Interactive A-la-Carte Module Builder** (pilih modul satuan + jumlah karyawan/site + add-on Setup/Training/Managed Hosting); Matriks perbandingan fitur & SLA (P1 ≤ 1 jam, Uptime 99,5%–99,9%); CTA langsung ke `/checkout` |
+| **10** | `founding` (`/founding-launch`) | **Founding Customer & Fast-Track Offer** | Mengonversi 5–10 klien pertama dengan penawaran berbatas waktu (*fixed-scope*) | Hero penawaran dengan badge `#d6ffac` (`Terbatas 5–10 Klien Pertama`); Janji implementasi cepat **1–2 minggu Go-Live**; Rincian diskon *Founding Customer* (30%–50% Tahun 1) & **Free Pilot 1 Site (14–30 Hari Gratis)**; Skema *Fast-Decision Bonus* (Gratis Setup & Migrasi Rp 5–15 jt jika PO ≤ 14 hari); Timeline onboarding; FAQ singkat; CTA Booking/Claim Offer |
+| **11** | `about` (`/about`) | **About ZeroHarm & Partner Program** | Membangun kepercayaan vendor & merekrut partner channel PJK3/Konsultan | Visi & misi ZeroHarm (`zeroharm.tech`); Prinsip rekayasa (*Security by Design*, *Local Compliance, Global Standard*); Kesiapan legalitas B2B (Badan Hukum PT, NIB, PSE Komdigi, Hak Cipta DJKI); **Program Partner & Reseller** (Referral 10%–15% & Authorized Reseller PJK3/ISO 20%–25% recurring); Form pendaftaran partner |
+| **12** | `proof` (`/proof`) | **Benchmarks, ROI & Compliance Proof** | Memberikan bukti rasional untuk persetujuan direksi & procurement | Tabel Benchmark langsung vs **SAP EHS**, **SAI360**, **Enablon**, dan **SafetyCulture**; **Kalkulator ROI Kecelakaan Kerja** (perbandingan biaya 1 insiden Rp 150–500 jt vs biaya ZeroHarm Rp 18–65 jt/thn); Bukti **Level 1 Security Baseline** (SSL Labs A+, OWASP ZAP Report); Slot Testimoni Klien (tampil dinamis setelah ada klien nyata — tanpa testimoni palsu) |
+| **13** | `insights` (`/insights`) | **HSE Insights & Free Tools** | Akuisisi trafik organik (SEO) & pengumpulan *lead* HSE Manager/AK3U | Featured article; Filter kategori (`CSMS & Audit`, `OSHA & KPI`, `Digitalisasi K3`, `HRIS Site`); Grid artikel editorial; **2 Interactive Lead Magnet Widgets**: (1) **Kalkulator TRIR & LTIFR OSHA 200k** gratis, (2) **Download Template Checklist Audit CSMS** (gate email/WhatsApp bisnis) |
+| **14** | `checkout` (`/checkout`) | **Order Checkout, Quote & Live Demo** | Menyelesaikan transaksi B2B, menerbitkan Penawaran/Proforma Invoice, atau menjadwalkan demo | **Mode Tab 1 — Order & Proforma Invoice:** Ringkasan keranjang (paket/modul, add-on, diskon *Give-Get*, PPN 11% opsional), data perusahaan (Nama PT, NPWP, PIC, Email, WhatsApp, Jumlah Karyawan/Site), pilihan pembayaran (Transfer Bank Perusahaan / Virtual Account / Payment Gateway Xendit-Midtrans / Minta Quotation PDF & PO), halaman sukses + download PDF Penawaran Resmi.<br>**Mode Tab 2 — Request Live Demo / Free Pilot:** Booking jadwal demo + akses sandbox `summit.zeroharm.tech` (Google/M365 SSO). |
+| **15** | `faqs` (`/faqs`) | **Frequently Asked Questions** | Menghilangkan hambatan pembelian (*objection handling*) | Accordion aksesibel keyboard terkelompok: 1) Paket & Harga, 2) SaaS vs Beli Putus vs Source Code, 3) Implementasi 1–2 Minggu & Migrasi Data, 4) Keamanan, UU PDP & VAPT, 5) SLA, Garansi & AMC 18%, 6) Kepemilikan Data & Export SQL/CSV, 7) Mobile App White-Label, 8) Kemitraan PJK3 |
+
+---
+
+## 4. Spesifikasi Fitur E-Commerce & Commercial Engine
+
+Berbeda dengan website profil agensi biasa, website ZeroHarm memiliki alur transaksi B2B yang terstruktur agar calon klien bisa **menghitung biaya secara transparan, menyusun konfigurasi sendiri, dan langsung melakukan pemesanan atau mengunduh penawaran resmi**.
+
+### 4.1 Strategi Harga Penetration Year-1 (High-Volume PLG) & Target Net Profit Rp 500 Juta/Tahun
+
+Untuk mempercepat adopsi massal tanpa terjebak siklus tender direksi 6–12 bulan, ZeroHarm menerapkan strategi **Product-Led Growth (PLG) + Price Anchoring (Diskon Adopsi Tahun 1 sebesar 70%–80%)**:
+
+1. **Trojan Horse Gratis Selamanya (*Free Forever Hook*):**
+   - **HSE Calendar & Safety Event Scheduler** (jadwal Safety Meeting, Toolbox Talk, jadwal MCU, kalender inspeksi & jatuh tempo audit) + **OSHA TRIR Calculator** diberikan **100% GRATIS SELAMANYA (Rp 0 / $0)** tanpa kartu kredit.
+   - Tujuannya: mengakuisisi 1.000+ tim HSE & kontraktor agar terbiasa membuka ZeroHarm setiap hari, lalu *1-click upgrade* ke HSE Starter.
+2. **No-Brainer Entry Price (Disetujui Manager dalam 1 Hari):**
+   - **HSE Starter** dipatok di **Rp 2.950.000 / tahun** *(~$185/yr — hanya ~Rp 245rb/bln)* menggunakan *price anchor* **Rp 15.000.000/thn (-80% Year-1 Adoption Grant)**.
+   - **Unit Economics:** Biaya operasional/server/support ~Rp 500.000/klien/thn → **Net Profit bersih = Rp 2.450.000 / klien / tahun** (~$150/klien).
+3. **Matematika Target Net Profit Rp 500 Juta+ di Tahun Pertama:**
+   - **120 klien Tier 1 (HSE Starter @ Rp 2,95 jt, profit Rp 2,45 jt):** = **Rp 294.000.000**
+   - **22 klien Tier 2 (HSE + HR Growth @ Rp 8,9 jt, profit Rp 7,5 jt):** = **Rp 165.000.000**
+   - **4 klien Tier 3 (Enterprise IMS 360 @ Rp 19,5 jt, profit Rp 16 jt):** = **Rp 64.000.000**
+   - **Total Proyeksi Net Profit Bersih Tahun 1:** **Rp 523.000.000** (~146 klien = hanya ~12 closing/bulan!).
+4. **Penyesuaian Harga Tahun ke-2 (*Land & Expand*):**
+   - Harga *Year-1 Adoption Grant* dikunci transparan untuk 12 bulan pertama. Di Tahun ke-2, harga disesuaikan secara wajar mengikuti skala karyawan & modul aktif setelah data K3 perusahaan sudah mapan di ZeroHarm.
+
+| Tier Paket | Target Klien | Modul Termasuk | Harga List (Anchor) | **Harga Year-1 Adoption (Diskon)** | Estimasi Net Profit / Klien |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Tier 0: Free Forever** | Semua Tim HSE & AK3U | **HSE Calendar & Scheduler** + TRIR Calculator + CSMS Checklist | Rp 3.000.000/thn | **Rp 0 ($0) — Gratis Selamanya** | Lead Magnet (PLG) |
+| **Tier 1: HSE Starter** *(Best Value)* | Kontraktor, 1–2 Site (≤100 org) | HSE Core + Calendar + SUMMIT SSO + Mobile App | ~~Rp 15.000.000/thn~~ | **Rp 2.950.000 / thn** *(~$185/yr · Save 80%)* | **~Rp 2,45 jt / thn** *(Ops ~Rp 500rb)* |
+| **Tier 2: HSE + HR Growth** *(Most Popular)* | Tambang, EPC, Manufaktur (≤500 org) | HSE Core + HRIS + Doc Center + E-Learning + Calendar + SSO + Mobile | ~~Rp 36.000.000/thn~~ | **Rp 8.900.000 / thn** *(~$555/yr · Save 75%)* | **~Rp 7,5 jt / thn** *(Ops ~Rp 1,4jt)* |
+| **Tier 3: Enterprise IMS 360** | Korporasi, Smelter, Migas (≤2.500 org) | **Seluruh 12 Modul** + Mobile White-Label + SLA P1 ≤ 1 Jam | ~~Rp 65.000.000/thn~~ | **Rp 19.500.000 / thn** *(~$1.22k/yr · Save 70%)* | **~Rp 16 jt / thn** *(Ops ~Rp 3,5jt)* |
+| **Tier 4: Source Code / Reseller** | BUMN, PJK3 & Partner Global | Full Ecosystem + Source Code Internal-Use (Non-Resale) | ~~Rp 1,2 M~~ | **Rp 350 jt** *(Early Deal 1x)* | High-Ticket Accelerator |
+
+### 4.2 Katalog 12 Modul Satuan (A-la-Carte Builder)
+Setiap modul dapat dibeli terpisah melalui `/modules` atau `/pricing` (SaaS Bulanan/Tahunan atau Beli Putus):
+1. **HSE Core (`dashboard-k3`)** — Launch Rp 1,5 jt/bln (Rp 15 jt/thn) | Beli Putus Rp 55 jt
+2. **HRIS & Attendance (`hris`)** — Launch Rp 1,25 jt/bln (Rp 12,5 jt/thn) | Beli Putus Rp 45 jt
+3. **CSMS Portal (`csms`)** — Launch Rp 900 rb/bln (Rp 9 jt/thn) | Beli Putus Rp 30 jt
+4. **ISO Document Center (`document_center`)** — Launch Rp 600 rb/bln (Rp 6 jt/thn) | Beli Putus Rp 20 jt
+5. **HSE E-Learning LMS (`e-learning`)** — Launch Rp 750 rb/bln (Rp 7,5 jt/thn) | Beli Putus Rp 25 jt
+6. **Internal & ISO Audit (`audit`)** — Launch Rp 600 rb/bln (Rp 6 jt/thn) | Beli Putus Rp 20 jt
+7. **Logistic & Fleet Control (`logistic`)** — Launch Rp 800 rb/bln (Rp 8 jt/thn) | Beli Putus Rp 28 jt
+8. **Material & Warehouse (`material_control`)** — Launch Rp 750 rb/bln (Rp 7,5 jt/thn) | Beli Putus Rp 25 jt
+9. **Project & Cost Control (`project_control`)** — Launch Rp 800 rb/bln (Rp 8 jt/thn) | Beli Putus Rp 28 jt
+10. **SUMMIT Portal & SSO (`summit` + `sso`)** — Launch Rp 500 rb/bln (Rp 5 jt/thn) | Beli Putus Rp 18 jt
+11. **IT Service Desk (`it_desk`)** — Launch Rp 500 rb/bln (Rp 5 jt/thn) | Beli Putus Rp 15 jt
+12. **Mobile App White-Label (Android + iOS)** — Launch Rp 750 rb/bln (Rp 7,5 jt/bln) | Beli Putus Rp 30 jt
+
+### 4.3 Add-On Layanan Profesional & Cross-Sell
+Di dalam Cart/Checkout, pengguna dapat mencentang layanan tambahan:
+- **Setup, Onboarding & Migrasi Data Awal:** Rp 5.000.000 – Rp 10.000.000 (Launch) — *Otomatis Rp 0 jika memilih Fast-Decision Bonus (PO ≤ 14 hari)*.
+- **Training Online / On-Site (1–2 Hari):** Rp 3.500.000 (Launch).
+- **Managed Cloud Hosting (Dedicated VPS + SSL + Daily Backup):** Rp 1.500.000 – Rp 3.000.000 / bln.
+- **Paket Website Company Profile Siap Tender CSMS + Domain & Email Bisnis:** Rp 7.500.000 – Rp 20.000.000 (sekali bayar).
+
+### 4.4 Mesin Diskon B2B (*Give-Get Discounting*)
+Sistem keranjang secara otomatis menghitung dan menampilkan syarat diskon agar margin tetap sehat (maksimal diskon umum 20%–25% kecuali program *Founding Customer*):
+- **Annual Upfront Bonus:** Bayar 10 bulan, pakai 12 bulan (otomatis hemat 17% saat memilih tagihan tahunan).
+- **Bundle Upgrade Bonus:** Jika keranjang berisi `HSE Core` + `HRIS`, otomatis menawarkan gratis 1 modul pendukung (`SUMMIT SSO` atau `ISO Document Center`) tahun pertama.
+- **Multi-Year Price Lock (2–3 Tahun):** Diskon 20%–25% dengan kunci harga.
+- **Founding Customer Voucher:** Diskon khusus 30%–50% Tahun 1 untuk 5 klien pertama (dengan checkbox persetujuan izin testimoni & logo).
+
+### 4.5 Alur Transaksi & Konversi (User Flows)
+```mermaid
+flowchart LR
+    A["Visitor Landing (/)"] --> B{"Intent?"}
+    B -->|"Eksplorasi Produk"| C["/modules & Detail Modul"]
+    B -->|"Cek Harga"| D["/pricing Configurator"]
+    B -->|"Cek Keamanan"| E["/architecture & /proof"]
+    B -->|"Tools Gratis"| F["/insights (TRIR / CSMS)"]
+    C --> G["Slide-Over Quote Cart"]
+    D --> G
+    E --> H["/checkout (Tab: Live Demo)"]
+    F --> H
+    G --> I["/checkout (Tab: Order & Quotation)"]
+    I --> J["Download Proforma PDF / Bayar Online / Kirim PO"]
+    H --> K["Akses Sandbox summit.zeroharm.tech + Jadwal Demo"]
+```
+
+---
+
+## 5. Aturan Integritas Konten, Keamanan & Kepatuhan
+
+1. **Zero Fabrication Rule (Wajib):**
+   - **Dilarang keras** memalsukan logo klien, testimoni fiktif, atau jumlah klien yang belum nyata. Sebelum 5 klien pertama *live*, tampilkan bagian *Standards & Ecosystem Marquee* (OSHA 200k, ISO 45001, SMK3, Google Workspace, Microsoft Entra ID) dan *Founding Customer Program*.
+   - **Dilarang keras** mengklaim *"Sudah Bersertifikat ISO 27001"* atau *"Clean VAPT"* sebelum sertifikat resmi diterbitkan. Gunakan terminologi jujur yang telah disetujui: **`OWASP-Aligned Security Hardened Architecture`** dan **`VAPT & ISO 27001 Audit-Ready Platform`**.
+2. **Keamanan Website Komersial:**
+   - Proteksi form (Checkout, Demo Booking, Lead Magnet) dengan CSRF token, *rate limiting*, validasi input ketat, dan proteksi anti-spam (Cloudflare Turnstile / honeypot).
+   - Header keamanan lengkap (`HSTS`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`).
+   - Kebijakan Privasi & *Cookie Consent* yang selaras **UU PDP No. 27/2022**.
+3. **Dukungan Multi-Bahasa (Opsional Fase 2):**
+   - Fase 1 diluncurkan dalam **Bahasa Indonesia** (default untuk pasar ID) dengan struktur *i18n-ready* (`id` / `en`) serta *currency switcher* (`IDR` / `USD`) untuk persiapan ekspansi SEA (Malaysia, Singapura, Australia, Timur Tengah).
+
+---
+
+## 6. Arsitektur Teknis & Rekomendasi Implementasi
+
+### 6.1 Rekomendasi Tech Stack
+Terdapat dua opsi arsitektur tergantung strategi hosting Anda:
+
+| Opsi | Stack | Kelebihan | Cocok Jika |
+| :--- | :--- | :--- | :--- |
+| **Opsi A (Direkomendasikan)** | **Next.js 15 (App Router) + TypeScript + Tailwind CSS + Framer Motion + Lenis** | Sesuai 100% dengan arsitektur referensi (`eloqwnt.com` & `design (1).md`), mendukung *animated route curtain transitions*, *inertia smooth scroll*, *living aurora hero*, dan SEO SSR/SSG terbaik | Ingin performa, animasi smooth, & estetika editorial maksimal, siap scale global |
+| **Opsi B (Satu Stack Laragon/cPanel)** | **PHP 8.3 (Modular Router / Laravel) + Tailwind CSS + Alpine.js** | Berjalan langsung di Shared Hosting cPanel/Laragon tanpa Node.js server terpisah, satu ekosistem dengan `C:\laragon\www\zeroharm` | Ingin menekan biaya hosting awal Rp 0 tambahan di cPanel yang sama |
+
+### 6.2 Struktur Data Inti (JSON / Database Schema)
+- `modules`: `id`, `slug`, `code` (`dashboard-k3`, `hris`, dst.), `name`, `category`, `tagline`, `description`, `features[]`, `price_launch_monthly`, `price_launch_annual`, `price_normal_annual`, `price_perpetual_launch`, `price_perpetual_normal`, `hero_image`, `gallery[]`, `metrics[]`.
+- `packages`: `id`, `tier_code`, `name`, `badge`, `target_audience`, `included_module_ids[]`, `max_users`, `max_sites`, `prices` (launch/normal × saas/perpetual).
+- `orders_quotes`: `id`, `quote_number` (`ZH-Q-YYYYMMDD-XXX`), `company_name`, `pic_name`, `email`, `whatsapp`, `npwp`, `license_model`, `billing_cycle`, `items_json`, `addons_json`, `discount_code`, `subtotal`, `discount_amount`, `tax_amount`, `grand_total`, `status` (`draft`, `quoted`, `paid`, `po_submitted`).
+- `demo_leads`: `id`, `source` (`demo_booking`, `trir_calculator`, `csms_checklist`, `partner_apply`), `name`, `company`, `email`, `whatsapp`, `employee_count`, `industry`, `preferred_date`, `created_at`.
+
+### 6.3 Integrasi Pihak Ketiga
+- **Payment Gateway (Opsional Fase 1B):** Midtrans atau Xendit (Virtual Account, QRIS, Kartu Kredit Korporat) + Manual Transfer Bank PT (upload bukti bayar / PO).
+- **PDF Generator:** Generate otomatis **Official Quotation / Proforma Invoice PDF** saat user submit order di `/checkout`.
+- **Notifikasi Real-Time:** Webhook ke **WhatsApp Business API / Fonnte** dan **Email SMTP** (`sales@zeroharm.tech`) setiap ada order, demo booking, atau unduhan lead magnet.
+- **Analytics & SEO:** Google Analytics 4 / Plausible, Open Graph & Twitter Cards unik per rute, `sitemap.xml`, `robots.txt`, serta JSON-LD `Organization`, `SoftwareApplication`, dan `FAQPage`.
+
+---
+
+## 7. Persyaratan Non-Fungsional (Aksesibilitas, Responsivitas & Performa)
+
+- **Responsivitas:** Desktop (`≥1280px`), Tablet (`768px–1279px`), Mobile (`320px–767px`). Semua kartu modul menampilkan judul, harga, dan tombol aksi tanpa bergantung pada *hover* di mobile. Target sentuh minimum `44×44px`.
+- **Aksesibilitas (WCAG 2.1 AA):** Landmark semantik (`header`, `nav`, `main`, `section`, `article`, `footer`), 1 `<h1>` per halaman, kontras teks minimal 4.5:1, navigasi keyboard penuh (termasuk Cart Drawer & FAQ Accordion), *visible focus ring*, dan atribut `alt` pada semua gambar bermakna.
+- **Performa:** Gambar format `WebP`/`AVIF` dengan `aspect-ratio` terkunci agar `CLS = 0`, *lazy-load* media di bawah lipatan (*below-the-fold*), *preload* font utama dan gambar hero, serta optimasi seluruh SVG inline.
+
+---
+
+## 8. Roadmap Implementasi (4 Fase)
+
+| Fase | Estimasi | Deliverable Utama |
+| :--- | :--- | :--- |
+| **Fase 1: Foundation & Design System** | Minggu 1 | Setup proyek di `c:\laragon\www\zeroharm-commercil`, implementasi CSS tokens, tipografi, Header/Footer, Cart Drawer, dan katalog data 12 modul + 4 tier |
+| **Fase 2: Core Commercial Pages** | Minggu 2 | Implementasi Home (`/`), Modules Catalog (`/modules`), 4 Flagship Module Showcases, Pricing Configurator (`/pricing`), dan Founding Launch (`/founding-launch`) |
+| **Fase 3: B2B Checkout, Trust & Tools** | Minggu 3 | Implementasi Checkout & Proforma Invoice PDF (`/checkout`), Architecture & Security (`/architecture`), Solutions (`/solutions`), Proof (`/proof`), About/Partner (`/about`), FAQs (`/faqs`), dan Insights + Kalkulator TRIR (`/insights`) |
+| **Fase 4: QA, SEO & Go-Live** | Minggu 4 | Uji responsif (320px–1440px), uji aksesibilitas & `prefers-reduced-motion`, integrasi WhatsApp/Email notifikasi, integrasi sandbox `summit.zeroharm.tech`, optimasi Core Web Vitals, dan deploy produksi |
+
+---
+
+## 9. Acceptance Criteria (Checklist Penyelesaian Build)
+
+- [ ] Seluruh **15 rute** aktif, dapat diakses, dan berbagi satu *design system* (`#0e151d`, `#f5f5f5`, `#0d0d0c`, `#d6ffac`).
+- [ ] Halaman Home mengikuti ritme visual referensi (cinematic dark hero → light editorial sections → dark architecture/method → light commercial offers → footer).
+- [ ] Katalog 12 modul dan 4 tier paket 100% sinkron dengan harga, kapasitas, dan skema diskon di `C:\laragon\www\zeroharm\PRD.md`.
+- [ ] Pengguna dapat membandingkan **Sewa SaaS vs Beli Putus**, menambahkan paket/modul/add-on ke **Quote Cart**, dan menghasilkan **Quotation / Proforma Invoice** atau melakukan **Booking Live Demo** di `/checkout`.
+- [ ] Lead magnet interaktif **Kalkulator TRIR/LTIFR OSHA** dan **Checklist CSMS** berfungsi dengan baik.
+- [ ] Tidak ada klaim sertifikasi palsu (ISO 27001/VAPT) dan tidak ada testimoni/logo klien fabrikasi.
+- [ ] Seluruh form memiliki validasi, state loading, error, dan konfirmasi sukses.
+- [ ] Tidak ada *horizontal overflow* pada viewport `320px`, `375px`, `390px`, tablet, maupun desktop, dan seluruh animasi menghormati `prefers-reduced-motion`.
+- [ ] Halaman index (`/`) menampilkan **gradasi bergerak (living aurora/fluid mesh)** yang halus pada 60fps dengan *grain overlay* dan *staggered hero text reveal*.
+- [ ] Perpindahan antar menu/rute menggunakan **animasi transisi tirai (*curtain wipe*) + *content reveal*** yang mulus, tidak memblokir klik cepat, dan mereset posisi scroll dengan bersih.
+- [ ] *Smooth scrolling* (**Lenis**) aktif di desktop dengan *scroll-triggered section reveals* yang konsisten di seluruh 15 halaman.
